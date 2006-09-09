@@ -1,0 +1,2 @@
+JAGS is currently incapable of running the multivariate orange trees
+example as it does not know how to update theta.
