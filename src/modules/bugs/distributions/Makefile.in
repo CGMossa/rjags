@@ -53,9 +53,9 @@ CONFIG_CLEAN_FILES =
 LTLIBRARIES = $(noinst_LTLIBRARIES)
 bugsdist_la_LIBADD =
 am_bugsdist_la_OBJECTS = DBern.lo DCat.lo DDirch.lo DHyper.lo \
-	DLogis.lo DMulti.lo DNormMix.lo DSum.lo DWeib.lo DBeta.lo \
-	DChisqr.lo DExp.lo DInterval.lo DMNorm.lo DNegBin.lo DPar.lo \
-	DT.lo DWish.lo DBin.lo DDexp.lo DGamma.lo DLnorm.lo DMState.lo \
+	DLogis.lo DMulti.lo DSum.lo DWeib.lo DBeta.lo DChisqr.lo \
+	DExp.lo DInterval.lo DMNorm.lo DNegBin.lo DPar.lo DT.lo \
+	DWish.lo DBin.lo DDexp.lo DGamma.lo DLnorm.lo DMState.lo \
 	DNorm.lo DPois.lo DUnif.lo
 bugsdist_la_OBJECTS = $(am_bugsdist_la_OBJECTS)
 DEFAULT_INCLUDES = -I. -I$(srcdir) -I$(top_builddir)/src/include
@@ -193,12 +193,12 @@ INCLUDES = -I $(top_srcdir)/src/include -I$(top_srcdir)/src/modules/bugs/matrix
 noinst_LTLIBRARIES = bugsdist.la
 bugsdist_la_LDFLAGS = -no-undefined -module -avoid-version
 bugsdist_la_SOURCES = DBern.cc DCat.cc DDirch.cc DHyper.cc DLogis.cc	\
-DMulti.cc DNormMix.cc DSum.cc DWeib.cc DBeta.cc DChisqr.cc DExp.cc	\
+DMulti.cc DSum.cc DWeib.cc DBeta.cc DChisqr.cc DExp.cc	\
 DInterval.cc DMNorm.cc DNegBin.cc DPar.cc DT.cc DWish.cc DBin.cc	\
 DDexp.cc DGamma.cc DLnorm.cc DMState.cc DNorm.cc DPois.cc DUnif.cc 
 
 noinst_HEADERS = DBern.h DCat.h DDirch.h DHyper.h DLogis.h DMulti.h	\
-DNormMix.h DSum.h DWeib.h DBeta.h DChisqr.h DExp.h DInterval.h		\
+DSum.h DWeib.h DBeta.h DChisqr.h DExp.h DInterval.h		\
 DMNorm.h DNegBin.h DPar.h DT.h DWish.h DBin.h DDexp.h DGamma.h		\
 DLnorm.h DMState.h DNorm.h DPois.h DUnif.h 
 
@@ -271,7 +271,6 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/DMulti.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/DNegBin.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/DNorm.Plo@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/DNormMix.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/DPar.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/DPois.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/DSum.Plo@am__quote@
