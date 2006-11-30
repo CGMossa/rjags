@@ -7,7 +7,7 @@ data in "seeds-data.R"
 compile
 inits in "seeds-init.R"
 initialize
-update 1000 
+update 5000 
 monitor set alpha0 , thin(10)
 monitor set alpha1 , thin(10)
 monitor set alpha2 , thin(10)
