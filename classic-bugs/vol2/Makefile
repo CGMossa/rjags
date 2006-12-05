@@ -1,13 +1,13 @@
 JAGS = /usr/local/bin/jags
 TIME = /usr/bin/time
-EXDIRS = asia biops eyes stagnant pigs \
+EXAMPLES ?= asia biops eyes stagnant pigs \
          alli beetles birats dugongs hearts jaw schools 
 
 all:
 
 bench:
 	@echo "Creating new benchmark results"
-	@for d in $(EXDIRS); do \
+	@for d in $(EXAMPLES); do \
 	    (echo $${d}; \
 	    cd $${d}; \
 	    for cmdfile in `ls test*.cmd`; do \
@@ -20,7 +20,7 @@ bench:
 
 check: clean
 	@echo "Checking output against benchmark results"
-	@for d in $(EXDIRS); do \
+	@for d in $(EXAMPLES); do \
 	   (cd $${d} && \
 	    for cmdfile in `ls test*.cmd`; do \
 	      (cp bench-$${cmdfile%%.cmd}.R bench.R &&  \
@@ -32,7 +32,7 @@ check: clean
 
 checktime:
 	rm -f times
-	@for d in $(EXDIRS); do \
+	@for d in $(EXAMPLES); do \
 	   (cd $${d} && \
 	    for cmdfile in `ls test*.cmd`; do \
 	      ($(TIME)  -f "$${d} $${cmdfile} %e %U %S" -o ../times -a \
@@ -41,12 +41,12 @@ checktime:
 	done;
 
 clean:
-	@for d in $(EXDIRS); do \
+	@for d in $(EXAMPLES); do \
 	   (cd $${d} && rm -f core jags.out jags.ind jags.dump \
             CODAchain*.txt CODAindex.txt gmon.out) || exit 1; \
 	done;
 
 distclean: clean
-	@for d in $(EXDIRS); do \
+	@for d in $(EXAMPLES); do \
 	   (cd $${d} && rm -f bench-*.R) || exit 1; \
 	done;
