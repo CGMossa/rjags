@@ -1,7 +1,7 @@
 JAGS = /usr/local/bin/jags
 TIME = /usr/bin/time
 EXAMPLES ?= asia biops eyes stagnant pigs \
-         alli beetles birats dugongs hearts jaw schools 
+         alli beetles birats dugongs hearts jaw orange schools 
 
 all:
 
