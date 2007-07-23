@@ -4,8 +4,8 @@ model {
        r1[i]         ~ dbin(p1[i],n1[i]);
        logit(p0[i]) <- mu[i];
        logit(p1[i]) <- mu[i] + logPsi[i];
-       logPsi[i]    <- alpha + beta1*year[i] 
-                       + beta2*(pow(year[i],2)-22) + sigma * b[i];
+       logPsi[i]    <- alpha + beta1 * year[i] 
+                       + beta2 * (year[i]^2 - 22) + sigma * b[i];
        b[i]          ~ dnorm(0,1);
        mu[i]         ~ dnorm(0.0,1.0E-6);
   }

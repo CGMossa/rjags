@@ -23,7 +23,7 @@ model {
   for (i in 1:N) {
      for  (j in 1:M) {
         resid[i,j] <- Y[i,j] - mu[j];         # residuals
-        resid2[i,j] <-pow(resid[i,j], 2);     # squared residuals
+        resid2[i,j] <- resid[i,j]^2;     # squared residuals
      } 
   }
   RSS <- sum(resid2[,]);                    # Residual Sum of Squares

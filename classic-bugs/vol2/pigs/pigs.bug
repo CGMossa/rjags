@@ -25,17 +25,17 @@ model {
    H1 ~ dcat(p.recessive[Henry,]);
    I1 ~ dcat(p.recessive[Ian,]);
    J1 ~ dcat(p.recessive[Jane,]);
-   a <- equals(Ann, 2);                       # event that Ann is carrier
-   b <- equals(Brian, 2);
-   c <- equals(Clare, 2);
-   d <- equals(Diane, 2);
-   e <- equals(Eric, 2);
-   f <- equals(Fred, 2);
-   g <- equals(Gene, 2);
-   h <- equals(Henry, 2);
+   a <- Ann == 2;                       # event that Ann is carrier
+   b <- Brian == 2;
+   c <- Clare == 2;
+   d <- Diane == 2;
+   e <- Eric == 2;
+   f <- Fred == 2;
+   g <- Gene == 2;
+   h <- Henry == 2;
    for (J in 1:3) {
-          i[J] <- equals(Ian, J)      # i[1] = a1 a1
-                                      # i[2] = a1 a2
-                                      # i[3] = a2 a2 (i.e. Ian affected)
+          i[J] <- Ian == J      # i[1] = a1 a1
+                                # i[2] = a1 a2
+                                # i[3] = a2 a2 (i.e. Ian affected)
    }                     
 }

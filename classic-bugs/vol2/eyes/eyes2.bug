@@ -15,7 +15,7 @@ model {
        y[i]  ~ dnorm(lambda[T[i]],tau);       
        T[i]  ~ dcat(P[])
        for (j in 1:2) {
-          ind[i,j] <- equals(T[i],j);
+          ind[i,j] <- T[i] == j;
        }
    }
    for (j in 1:2) {

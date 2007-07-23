@@ -15,7 +15,7 @@ model {
                + beta[8]*School.denom[p,3];
       log(tau[p]) <- theta + phi*LRT[p];
       sigma2[p] <- 1/tau[p];
-      LRT2[p] <- pow(LRT[p],2);
+      LRT2[p] <- LRT[p]^2;
 
    }
    min.var <- exp(-(theta + phi * (-34.6193))); # lowest LRT score = -34.6193

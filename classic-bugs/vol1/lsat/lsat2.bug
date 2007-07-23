@@ -27,8 +27,7 @@ model {
      e[k] <- eta[k] - mean(eta[]);  # sum-to-zero constraint
 
      delta[k] ~ dnorm(0,1) T(0,);   # constrain variance to 1, slope +ve
-     d[k] <- delta[k]/pow(delta[1]*delta[2]*delta[3]
-                         *delta[4]*delta[5], 0.2);  # PRODUCT_k (d_k) = 1
+     d[k] <- delta[k]/pow(prod(delta), 1/T); # PRODUCT_k (d_k) = 1
  
      g[k] <- e[k]/d[k];   # equivalent to B&A's threshold parameters
   }

@@ -13,10 +13,10 @@ model {
   }                                   # boy are multivariate normal
 
   for(j in 1:M) {     # location model for mean bone length at each age
-     mu[j] <- beta0 + beta1 * age.c[j] + beta2 * pow(age.c[j],2);
+     mu[j] <- beta0 + beta1 * age.c[j] + beta2 * age.c[j]^2;
      age.c[j] <- age[j] - mean(age);
   }
-  beta0.uncentred <- beta0 - beta1 * mean(age) + beta2 * pow(mean(age),2);
+  beta0.uncentred <- beta0 - beta1 * mean(age) + beta2 * mean(age)^2;
   beta1.uncentred <- beta1 - 2 * beta2 * mean(age);
 
   beta0 ~ dnorm(0.0, 0.001); 
@@ -28,7 +28,7 @@ model {
   for (i in 1:N) {
      for  (j in 1:M) {
         resid[i,j] <- Y[i,j] - mu[j];         # residuals
-        resid2[i,j] <-pow(resid[i,j], 2);     # squared residuals
+        resid2[i,j] <-resid[i,j]^2;     # squared residuals
         L1[i,j] <- inprod(Omega[j,], resid[i,]);
      } 
      llike[i] <- -0.5*(M*log(2*PI) - logdet(Omega[,]) 
