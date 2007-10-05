@@ -8,6 +8,6 @@ NA, 47, NA, NA, NA, NA, NA, NA, NA, NA, NA, 6, NA, 17, NA, 9), .Dim = as.integer
 "beta.age" <- 0
 "beta.sex" <- 0
 "beta.disease" <- c(NA,0,0,0)
-"alpha" <- 0
-"r" <- 3
-"tau" <- 0.3
+"alpha" <- -4.5
+"r" <- 1.2
+"tau" <- 10000
