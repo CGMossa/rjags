@@ -9,4 +9,3 @@ monitor set equivalence
 monitor set sigma
 update 10000 
 coda *
-exit

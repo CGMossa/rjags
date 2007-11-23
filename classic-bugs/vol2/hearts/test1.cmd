@@ -9,4 +9,4 @@ monitor set beta
 monitor set p
 update 10000
 coda *
-exit
+

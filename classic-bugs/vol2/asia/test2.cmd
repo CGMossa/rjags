@@ -8,4 +8,4 @@ monitor set smoking[2]
 monitor set smoking[3]
 update 10000 
 coda *
-exit
+

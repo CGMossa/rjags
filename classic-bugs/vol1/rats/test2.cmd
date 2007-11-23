@@ -13,4 +13,3 @@ monitor set Y[26,4]
 monitor set Y[26,5]
 update 10000 
 coda *
-exit 

@@ -16,4 +16,4 @@ monitor set lambda, thin(20)
 monitor set sigma, thin(20) 
 update 40000 
 coda *
-exit
+

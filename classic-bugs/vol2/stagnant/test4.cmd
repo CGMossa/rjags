@@ -8,4 +8,4 @@ monitor set alpha, thin(10)
 monitor set x.change, thin(10)
 update 100000
 coda *
-exit
+

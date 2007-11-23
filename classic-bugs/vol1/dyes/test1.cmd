@@ -10,4 +10,3 @@ monitor set sigma2.between, thin(50)
 monitor set f.between, thin(50)
 update 100000 
 coda *
-exit

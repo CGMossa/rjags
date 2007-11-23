@@ -9,4 +9,3 @@ monitor set alpha
 monitor set beta
 update 5000
 coda *
-exit

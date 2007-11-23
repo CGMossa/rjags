@@ -8,4 +8,4 @@ monitor set p, thin(5)
 monitor set i[3], thin(5)
 update 50000
 coda *
-exit
+

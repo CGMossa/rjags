@@ -9,4 +9,4 @@ monitor set theta[2], thin(100)
 monitor set X, thin(100)
 update 500000
 coda *
-exit
+

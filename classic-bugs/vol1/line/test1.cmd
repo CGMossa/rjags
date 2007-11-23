@@ -12,4 +12,3 @@ monitor set sigma
 monitor set tau 
 update 10000 
 coda *
-exit

@@ -14,4 +14,3 @@ monitor set r, thin(50)
 monitor set sigma, thin(50) 
 update 50000 
 coda *
-exit

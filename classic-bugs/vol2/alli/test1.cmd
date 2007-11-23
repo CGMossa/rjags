@@ -12,4 +12,4 @@ monitor set b[1,5], thin(10)
 /* monitor set G2, thin(10) */
 update 10000
 coda *
-exit
+

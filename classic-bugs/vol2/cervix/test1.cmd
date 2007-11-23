@@ -11,4 +11,4 @@ monitor set gamma1, thin(50)
 monitor set gamma2, thin(50) 
 update 50000
 coda *
-exit
+

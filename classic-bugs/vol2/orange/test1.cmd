@@ -9,4 +9,4 @@ monitor set sigma
 monitor set sigmaC
 update 10000
 coda *
-exit
+

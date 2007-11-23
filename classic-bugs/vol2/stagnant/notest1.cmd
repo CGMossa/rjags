@@ -9,4 +9,4 @@ monitor set beta, thin(10)
 monitor set k, thin(10)
 update 10000 
 coda *, stem("stag1")
-exit
+

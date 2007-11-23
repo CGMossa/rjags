@@ -13,4 +13,3 @@ monitor set beta2, thin(10)
 monitor set sigma, thin(10)
 update 20000
 coda *
-exit

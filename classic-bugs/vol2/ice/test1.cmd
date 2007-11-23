@@ -8,4 +8,4 @@ monitor set sigma, thin(100)
 monitor set logRR, thin(100)
 update 100000
 coda *
-exit
+

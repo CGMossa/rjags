@@ -8,4 +8,3 @@ monitor set alpha0
 monitor set beta.c 
 update 10000
 coda *
-exit 

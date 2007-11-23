@@ -15,4 +15,3 @@ monitor set sigma.b1, thin(10)
 monitor set sigma.b, thin(10)
 update 10000 
 coda *
-exit

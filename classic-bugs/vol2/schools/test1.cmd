@@ -10,4 +10,4 @@ monitor set phi
 monitor set theta
 update 10000
 coda *
-exit
+

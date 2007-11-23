@@ -7,4 +7,3 @@ update 1000
 monitor set beta
 update 2000 
 coda *
-exit

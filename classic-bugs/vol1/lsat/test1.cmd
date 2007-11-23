@@ -8,4 +8,3 @@ monitor set alpha
 monitor set beta 
 update 2000 
 coda *
-exit

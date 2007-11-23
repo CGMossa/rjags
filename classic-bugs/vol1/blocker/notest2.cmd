@@ -10,4 +10,3 @@ monitor set delta.new, thin(10)
 monitor set sigma, thin(10) 
 update 10000 
 coda *
-exit

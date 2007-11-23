@@ -11,4 +11,4 @@ monitor set either
 monitor set xray 
 update 10000 
 coda *
-exit
+

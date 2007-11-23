@@ -10,4 +10,4 @@ monitor set r.hat
 monitor set D
 update 10000
 coda *
-exit
+

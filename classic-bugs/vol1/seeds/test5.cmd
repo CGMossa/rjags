@@ -15,4 +15,4 @@ monitor set alpha12 , thin(10)
 monitor set sigma , thin(10)
 update 50000 
 coda *
-exit
+

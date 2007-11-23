@@ -9,4 +9,4 @@ monitor set sigma, thin(10)
 monitor set sigmaC, thin(10)
 update 100000
 coda *
-exit
+

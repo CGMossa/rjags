@@ -16,4 +16,4 @@ monitor set error[4,3]
 monitor set error[4,4]
 update 10000
 coda *
-exit
+

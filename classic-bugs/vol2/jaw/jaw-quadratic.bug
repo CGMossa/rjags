@@ -26,15 +26,11 @@ model {
   Sigma2[,] <- inverse(Omega[,]);
 
   for (i in 1:N) {
-     for  (j in 1:M) {
-        resid[i,j] <- Y[i,j] - mu[j];         # residuals
-        resid2[i,j] <-resid[i,j]^2;     # squared residuals
-        L1[i,j] <- inprod(Omega[j,], resid[i,]);
-     } 
-     llike[i] <- -0.5*(M*log(2*PI) - logdet(Omega[,]) 
-                               + inprod(resid[i,], L1[i,])); 
+     resid[i,] <- Y[i,] - mu;         # residuals
+     llike[i] <- -0.5*(M*log(2*PI) - logdet(Omega[,]))
+         	      + resid[i,] %*% Omega %*% resid[i,];
   }
-  RSS <- sum(resid2[,]);                    # Residual Sum of Squares
-  deviance2 <- -2 * sum(llike[]);            # Deviance
+  RSS <- sum(resid^2);                    # Residual Sum of Squares
+  deviance2 <- -2 * sum(llike[]);         # Deviance
 }
  

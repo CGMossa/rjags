@@ -7,4 +7,3 @@ update 1000
 monitor set theta 
 update 10000 
 coda theta
-exit

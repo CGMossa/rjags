@@ -9,4 +9,3 @@ monitor set delta.new
 monitor set sigma 
 update 50000 
 coda *
-exit

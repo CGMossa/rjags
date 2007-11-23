@@ -11,4 +11,4 @@ monitor set RSS
 monitor set deviance
 update 10000
 coda *
-exit
+
