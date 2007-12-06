@@ -1,6 +1,6 @@
 model in otree.bug
 data in orange-data.R
-compile
+compile, nchains(2)
 parameters in orange-inits.R
 initialize
 update 1000

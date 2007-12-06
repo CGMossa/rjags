@@ -1,6 +1,6 @@
 model in "dugongs.bug"
 data in "dugongs-data.R"
-compile
+compile, nchains(2)
 parameters in "dugongs-inits.R"
 initialize
 update 1000

@@ -1,6 +1,6 @@
 model in "equiv.bug"
 data in "equivmiss-data.R"
-compile 
+compile, nchains(2) 
 inits in "equiv-init.R"
 initialize
 update 1000

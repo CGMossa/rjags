@@ -1,6 +1,6 @@
 model in lsat2.bug
 data in lsat-data.R
-compile
+compile, nchains(2)
 inits in lsat2-init.R
 initialize
 update 1000 

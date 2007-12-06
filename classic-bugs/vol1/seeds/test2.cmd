@@ -1,7 +1,7 @@
 /* SEEDS example with random effects constrained to sum to zero */
 model in "seedszro.bug" 
 data in "seeds-data.R"
-compile
+compile, nchains(2)
 inits in "seeds-init.R"
 initialize
 update 5000 

@@ -1,6 +1,6 @@
 model in "stagnant2.bug"
 data in "stagnant-data.R"
-compile
+compile, nchains(2)
 parameters in "stagnant-inits3.R"
 initialize
 update 1000

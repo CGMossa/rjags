@@ -1,6 +1,6 @@
 model in "pigs.bug"
 data in "pigs-data.R"
-compile
+compile, nchains(2)
 parameters in "pigs-inits.R"
 initialize
 update 1000

@@ -4,7 +4,7 @@
 */
 model in "mice.bug"
 data in "mice-data.R"
-compile
+compile, nchains(2)
 inits in "mice-init.R"
 initialize
 update 10000

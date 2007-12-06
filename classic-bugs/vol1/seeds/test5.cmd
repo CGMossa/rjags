@@ -4,7 +4,7 @@
 */
 model in "seedspar.bug" 
 data in "seeds-data.R"
-compile
+compile, nchains(2)
 inits in "seeds-init.R"
 initialize
 update 5000 

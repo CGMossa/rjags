@@ -1,6 +1,6 @@
 model in "cervix.bug" 
 data in "cervix-data.R"
-compile 
+compile, nchains(2) 
 parameters in "cervix-inits.R"
 initialize
 update 1000

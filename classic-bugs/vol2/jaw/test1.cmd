@@ -1,6 +1,6 @@
 model in "jaw-constant.bug"
 data in "jaw-data.R" 
-compile
+compile, nchains(2)
 parameters in "jaw-inits.R"
 initialize
 update 1000

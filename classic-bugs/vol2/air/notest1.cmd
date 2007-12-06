@@ -1,6 +1,6 @@
 model in "air.bug"
 data in "air-data.R"
-compile
+compile, nchains(2)
 inits in "air-inits.R"
 initialize
 update 10000

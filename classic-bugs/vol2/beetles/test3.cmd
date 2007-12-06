@@ -1,6 +1,6 @@
 model in "beetles-cloglog.bug" 
 data in "beetles-data.R"
-compile
+compile, nchains(2)
 parameters in "beetles-inits.R"
 initialize
 update 1000

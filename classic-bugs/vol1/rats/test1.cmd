@@ -1,6 +1,6 @@
 model in "rats.bug"
 data in "rats-data.R"
-compile
+compile, nchains(2)
 inits in "rats-init.R"
 initialize
 update 1000 

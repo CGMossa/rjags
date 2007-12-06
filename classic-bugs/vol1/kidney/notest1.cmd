@@ -1,6 +1,6 @@
 model in "kidney.bug"
 data in "kidney-data.R"
-compile
+compile, nchains(2)
 inits in "kidney-init.R"
 initialize
 update 10000

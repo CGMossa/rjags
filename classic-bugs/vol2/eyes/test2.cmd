@@ -7,7 +7,7 @@
 */
 model in "eyes2.bug" 
 data in "eyes-data.R"
-compile
+compile, nchains(2)
 parameters in "eyes-inits.R"
 initialize
 update 1000 

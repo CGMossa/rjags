@@ -1,7 +1,7 @@
 /* blocker example with t-distribution for treatment effect */
 model in blockert.bug
 data in blocker-data.R
-compile
+compile, nchains(2)
 parameters in blockert-init.R
 initialize
 update 1000 

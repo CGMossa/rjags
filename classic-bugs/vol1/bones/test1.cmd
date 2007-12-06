@@ -1,6 +1,6 @@
 model in bones.bug
 data in bones-data.R
-compile
+compile, nchains(2)
 parameters in bones-init.R
 initialize
 update 1000

@@ -1,6 +1,6 @@
 model in "litters.bug"
 data in "litters-data.R"
-compile 
+compile, nchains(2) 
 inits in "litters-init.R"
 initialize
 update  5000

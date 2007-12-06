@@ -1,6 +1,6 @@
 model in "birats4.bug"
 data in birats-data.R
-compile
+compile, nchains(2)
 inits in birats-inits.R
 initialize
 update 1000

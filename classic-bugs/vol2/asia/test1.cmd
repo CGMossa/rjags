@@ -1,6 +1,6 @@
 model in "asia.bug"
 data in asia-data.R
-compile 
+compile, nchains(2) 
 initialize
 update 10000
 monitor set smoking

@@ -1,6 +1,6 @@
 model in "alli.bug"
 data in "alli-data.R"
-compile
+compile, nchains(2)
 parameters in "alli-inits.R"
 initialize
 update 1000

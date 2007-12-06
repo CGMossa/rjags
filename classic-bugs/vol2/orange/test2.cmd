@@ -1,6 +1,6 @@
 model in mvotree.bug
 data in mvotree-data.R
-compile
+compile, nchains(2)
 parameters in mvotree-inits.R
 initialize
 update 10000

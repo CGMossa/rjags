@@ -2,7 +2,7 @@
 */
 model in line.bug
 data in line-data.R
-compile
+compile, nchains(2)
 inits in line-inits.R
 initialize
 update 1000

@@ -1,6 +1,6 @@
 model in "biops.bug"
 data in "biops-data.R"
-compile
+compile, nchains(2)
 parameters in "biops-inits.R"
 initialize
 update 1000 

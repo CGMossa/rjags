@@ -1,6 +1,6 @@
 model in dyes.bug
 data in dyes-data.R
-compile
+compile, nchains(2)
 parameters in dyes-init.R
 initialize
 update 5000 

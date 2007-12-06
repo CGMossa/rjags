@@ -3,7 +3,7 @@
 */
 model in "oxford.bug"
 data in "oxford-data.R"
-compile
+compile, nchains(2)
 inits in "oxford-init.R"
 initialize
 update 1000

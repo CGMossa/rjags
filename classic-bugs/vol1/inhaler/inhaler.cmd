@@ -1,6 +1,6 @@
 model in inhaler.bug
 data in inhaler-data.R
-compile
+compile, nchains(2)
 parameters in inhaler-inits.R
 initialize
 update 1000

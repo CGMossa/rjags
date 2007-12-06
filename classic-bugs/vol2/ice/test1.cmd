@@ -1,6 +1,6 @@
 model in "icear.bug"
 data in "ice-data.R"
-compile
+compile, nchains(2)
 parameters in "ice-inits.R"
 initialize
 update 10000

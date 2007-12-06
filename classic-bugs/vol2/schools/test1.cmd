@@ -1,6 +1,6 @@
 model in schools.bug
 data in schools-data.R
-compile
+compile, nchains(2)
 parameters in schools-inits.R
 initialize
 update 1000

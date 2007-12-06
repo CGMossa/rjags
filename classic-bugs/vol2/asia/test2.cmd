@@ -1,6 +1,6 @@
 model in "asia2.bug"
 data in asia2-data.R
-compile 
+compile, nchains(2) 
 initialize
 update 10000
 monitor set theta.b

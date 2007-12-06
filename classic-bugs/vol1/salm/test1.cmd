@@ -1,6 +1,6 @@
 model in "salm.bug"
 data in "salm-data.R"
-compile
+compile, nchains(2)
 inits in "salm-init.R"
 initialize
 update 1000 

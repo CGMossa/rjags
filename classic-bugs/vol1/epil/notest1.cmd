@@ -1,7 +1,7 @@
 model in "epil2.bug"
 data in epil-data.R
 data in BT-data.R
-compile
+compile, nchains(2)
 inits in epil-inits.R
 initialize
 update 1000

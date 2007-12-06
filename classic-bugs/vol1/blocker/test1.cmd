@@ -1,6 +1,6 @@
 model in blocker.bug
 data in blocker-data.R
-compile
+compile, nchains(2)
 parameters in blocker-init.R
 initialize
 update 3000
