@@ -30,6 +30,16 @@ check: clean
 	    done;) || exit 1;\
 	done;
 
+Rcheck: 
+	@echo "Checking output against benchmark results"
+	@for d in $(EXAMPLES); do \
+           (cd $${d} && \
+            for cmdfile in `ls test*.R`; do \
+              R --vanilla  < $${cmdfile} || exit 1; \
+            done;) || exit 1;\
+	done;
+
+
 checktime:
 	rm -f times
 	@for d in $(EXAMPLES); do \
