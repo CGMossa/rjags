@@ -1,10 +1,8 @@
-model in "rats.bug"
-data in "rats-data.R"
-compile, nchains(2)
-inits in "rats-init.R"
-initialize
-update 1000 
-monitor set alpha0 
-monitor set beta.c 
-update 10000
-coda *
+source("../../R/Rcheck.R")
+d <- read.jagsdata("rats-data.R")
+inits <- read.jagsdata("rats-init.R")
+m <- jags.model("rats.bug", d, list(inits,inits), nchain=2)
+update(m, 1000)
+x <- coda.samples(m, c("alpha0","beta.c"), n.iter=10000)
+source("bench-test1.R")
+check.fun()
