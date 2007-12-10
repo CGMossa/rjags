@@ -1,7 +1,7 @@
 source("../../R/Rcheck.R")
 d <- read.jagsdata("seeds-data.R")
 inits <- read.jagsdata("seeds-init.R")
-m <- jags.model("seedsig.bug", d, list(inits,inits), nchain=2, n.adapt=2500)
+m <- jags.model("seedssig.bug", d, list(inits,inits), nchain=2, n.adapt=2500)
 update(m, 2500)
 x <- coda.samples(m, c("alpha0", "alpha1","alpha2","alpha12","sigma"),
                   n.iter=25000, thin=10)
