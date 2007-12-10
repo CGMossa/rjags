@@ -1,0 +1,8 @@
+source("../../R/Rcheck.R")
+inits <- read.jagsdata("oxford-data.R")
+d <- read.jagsdata("oxford-init.R")
+m <- model("oxford.bug", d, list(inits,inits), nchain=2)
+update(m, 1000)
+x <- coda.samples(m, c("alpha","beta1","beta2","sigma"), n.iter=20000, thin=10)
+source("bench-test1.R")
+check.fun()
