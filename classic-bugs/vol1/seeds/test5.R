@@ -5,5 +5,5 @@ m <- jags.model("seedspar.bug", d, list(inits,inits), nchain=2, n.adapt=2500)
 update(m, 2500)
 x <- coda.samples(m, c("alpha0", "alpha1","alpha2","alpha12","sigma"),
                   n.iter=50000, thin=10)
-source("bench-test1.R")
+source("bench-test5.R")
 check.fun()
