@@ -93,16 +93,6 @@ void LogicalNode::deterministicSample(unsigned int chain)
   _func->evaluate(_data + chain * _length, _parameters[chain], _lengths, _dims);
 }
 
-LogicalNode const *asLogical(Node const *node)
-{
-  return dynamic_cast<LogicalNode const*>(node);
-}
-
-bool isLogical(Node const *node)
-{
-  return dynamic_cast<LogicalNode const*>(node);
-}
-
 bool LogicalNode::isLinear(GraphMarks const &linear_marks, bool fixed) const
 {
     vector<bool> mask(parents().size());
