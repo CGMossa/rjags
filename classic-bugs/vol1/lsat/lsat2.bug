@@ -37,12 +37,10 @@ model {
   for(k in 1:T) {
        probit(p.theta[k]) <- delta[k]*theta.new - eta[k];
        for(i in 1:R) {
-          p.item[i,k] <- pow(p.theta[k],response[i,k]) 
-                          * pow((1-p.theta[k]),(1-response[i,k]));
+          p.item[i,k] <- p.theta[k]^response[i,k] * (1-p.theta[k])^(1-response[i,k]);
        }
   } 
   for(i in 1:R) {    
-     # P_i|theta = PROD_k p_k|theta   
-     P.theta[i] <- p.item[i,1]*p.item[i,2]*p.item[i,3]*p.item[i,4]*p.item[i,5];
+     P.theta[i] <- prod(p.item[i,])
   }
 }
