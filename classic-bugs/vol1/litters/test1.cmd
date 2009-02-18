@@ -8,3 +8,4 @@ monitor set mu, thin(50)
 monitor set theta, thin(50)
 update 50000 
 coda *
+
