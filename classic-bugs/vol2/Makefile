@@ -1,4 +1,4 @@
-JAGS = /usr/local/bin/jags
+JAGS ?= /usr/local/bin/jags
 TIME = /usr/bin/time
 EXAMPLES ?= asia biops eyes stagnant pigs \
          alli beetles birats dugongs hearts jaw orange schools 
@@ -28,6 +28,15 @@ check: clean
 	      R --vanilla --quiet < ../../R/check.R && \
 	      rm bench.R;) || exit 1; \
 	    done;) || exit 1;\
+	done;
+
+Rcheck: 
+	@echo "Checking output against benchmark results"
+	@for d in $(EXAMPLES); do \
+	   (cd $${d} && \
+	   for cmdfile in `ls test*.R`; do \
+	      R --vanilla  < $${cmdfile} || exit 1; \
+	   done;) || exit 1;\
 	done;
 
 checktime:
