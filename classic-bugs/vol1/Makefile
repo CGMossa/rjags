@@ -1,6 +1,6 @@
 JAGS ?= /usr/local/bin/jags
 TIME = /usr/bin/time
-EXAMPLES ?= blocker bones dyes epil equiv kidney leuk line litters mice pump \
+EXAMPLES ?= blocker bones dyes equiv leuk line litters mice pump \
          rats salm seeds oxford lsat
 
 all:
