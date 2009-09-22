@@ -3,7 +3,7 @@ data in "salm-data.R"
 compile, nchains(2)
 inits in "salm-init.R"
 initialize
-update 1000 
+update 10000
 monitor set alpha, thin(10)
 monitor set beta, thin(10)
 monitor set gamma, thin(10)
