@@ -26,12 +26,11 @@ namespace glm {
 			     vector<Updater const *> const &sub_updaters,
 			     unsigned int chain) const
     {
-	return new Linear(updater, sub_updaters, chain, true);
+	return new Linear(updater, sub_updaters, chain, false);
     }
 
     bool LinearFactory::trunc() const
     {
-	//return false;
-	return true;
+	return false;
     }
 }
