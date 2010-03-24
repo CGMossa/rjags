@@ -1,9 +1,10 @@
 source("../../R/Rcheck.R")
+load.modules("glm")
 d <- read.jagsdata("seeds-data.R")
 inits <- read.jagsdata("seeds-init.R")
 m <- jags.model("seedspar.bug", d, inits, n.chains=2, n.adapt=2500)
 update(m, 2500)
 x <- coda.samples(m, c("alpha0", "alpha1","alpha2","alpha12","sigma"),
-                  n.iter=50000, thin=10)
+                  n.iter=10000, thin=10)
 source("bench-test5.R")
 check.fun()
