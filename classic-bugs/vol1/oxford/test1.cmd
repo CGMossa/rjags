@@ -3,6 +3,7 @@
 */
 model in "oxford.bug"
 data in "oxford-data.R"
+load glm
 compile, nchains(2)
 inits in "oxford-init.R"
 initialize
