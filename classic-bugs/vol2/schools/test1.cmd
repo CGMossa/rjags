@@ -1,3 +1,4 @@
+load glm
 model in schools.bug
 data in schools-data.R
 compile, nchains(2)

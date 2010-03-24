@@ -14,7 +14,7 @@ phi[2,2],      #  rates for w being positive
 model {
    for (i in 1:N) {
       x[i]   ~ dbern(q);           # incidence of HSV
-      logit(p[i]) <- beta0C + beta * (x[i] - q); # logistic model
+      logit(p[i]) <- beta0C + beta * x[i]; # logistic model
       d[i]  ~ dbern(p[i]);        # incidence of cancer
       x1[i] <- x[i]+1; 
       d1[i] <- d[i]+1;  

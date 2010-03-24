@@ -1,3 +1,4 @@
+load glm
 model in "stagnant.bug"
 data in "stagnant-data.R"
 compile, nchains(2)
