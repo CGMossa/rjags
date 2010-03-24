@@ -1,8 +1,8 @@
-"a0" <-
+"alpha0" <-
 1
-"alpha.Base0" <-
+"alpha.Base" <-
 0
-"alpha.Trt0" <-
+"alpha.Trt" <-
 0
 "alpha.BT" <-
 0
