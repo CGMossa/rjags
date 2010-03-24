@@ -1,5 +1,6 @@
 model in blocker.bug
 data in blocker-data.R
+load glm
 compile, nchains(2)
 parameters in blocker-init.R
 initialize

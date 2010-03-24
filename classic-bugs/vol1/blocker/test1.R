@@ -1,4 +1,5 @@
 source("../../R/Rcheck.R")
+load.modules("glm")
 data <- read.jagsdata("blocker-data.R")
 inits <- read.jagsdata("blocker-init.R")
 m <- jags.model("blocker.bug", data, inits, n.chains = 2)
