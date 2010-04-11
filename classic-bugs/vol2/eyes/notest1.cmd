@@ -1,15 +1,14 @@
-/* The chain can get stuck in a state where all the observations are in
-   one group.
-*/
 model in "eyes.bug" 
 data in "eyes-data.R"
+load mix
 compile, nchains(2)
-parameters in "eyes-inits.R"
+parameters in "eyes-inits1.R"
 initialize
-update 1000 
+update 5000 
 monitor set P 
 monitor set lambda 
 monitor set sigma 
-update 10000 
+monitor set l0
+update 5000 
 coda *
 
