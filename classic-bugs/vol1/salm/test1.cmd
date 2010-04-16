@@ -9,6 +9,7 @@ monitor set alpha
 monitor set beta
 monitor set gamma
 monitor set sigma
+load dic
 monitor set deviance
 update 5000
 coda *
