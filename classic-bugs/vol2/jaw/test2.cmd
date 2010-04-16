@@ -3,6 +3,7 @@ data in "jaw-data.R"
 compile, nchains(2)
 parameters in "jaw-inits.R"
 initialize
+load dic
 update 1000
 monitor set beta0.uncentred
 monitor set beta1
