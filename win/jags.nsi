@@ -17,7 +17,7 @@
 !include "MUI2.nsh"
 
 Name "${APP_NAME} ${VERSION}"
-OutFile "${APP_NAME}-${VERSION}-setup.exe"
+OutFile "${APP_NAME}-${VERSION}-win32.exe"
 
 Var SM_FOLDER
 
