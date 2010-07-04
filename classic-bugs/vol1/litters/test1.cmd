@@ -4,8 +4,8 @@ compile, nchains(2)
 inits in "litters-init.R"
 initialize
 update  5000
-monitor set mu, thin(50)
-monitor set theta, thin(50)
-update 50000 
+monitor set mu, thin(20)
+monitor set theta, thin(20)
+update 20000 
 coda *
 
