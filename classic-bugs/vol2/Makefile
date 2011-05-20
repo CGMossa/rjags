@@ -13,8 +13,7 @@ bench:
 	    for cmdfile in `ls test*.cmd`; do \
 	       echo "Running " $${cmdfile}; \
 	       ($(JAGS) $${cmdfile} && \
-	       R --vanilla --quiet < ../../R/bench.R && \
-	       mv dumpdata.R bench-$${cmdfile%%.cmd}.R;) || exit 1; \
+	       Rscript -e "benchfile='bench-$${cmdfile%%.cmd}.R'; source('../../R/bench.R')";) || exit 1; \
 	    done;) || exit 1;\
 	done;
 
@@ -23,10 +22,9 @@ check: clean
 	@for d in $(EXAMPLES); do \
 	   (cd $${d} && \
 	    for cmdfile in `ls test*.cmd`; do \
-	      (cp bench-$${cmdfile%%.cmd}.R bench.R &&  \
-	      $(JAGS) $${cmdfile} && \
-	      R --vanilla --quiet < ../../R/check.R && \
-	      rm bench.R;) || exit 1; \
+	      ($(JAGS) $${cmdfile} && \
+	       Rscript -e "source('bench-$${cmdfile%%.cmd}.R'); source('../../R/check.R')";) \
+		|| exit 1; \
 	    done;) || exit 1;\
 	done;
 

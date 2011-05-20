@@ -1,5 +1,4 @@
 library(coda)
-source("bench.R")
 x <- read.openbugs()
 checkstats <- summary(x)$statistics
 if (is.matrix(benchstats)) {
