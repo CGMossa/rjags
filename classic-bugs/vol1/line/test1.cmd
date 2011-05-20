@@ -6,9 +6,9 @@ compile, nchains(2)
 inits in line-inits.R
 initialize
 update 1000
-monitor set alpha
-monitor set beta
-monitor set sigma 
-monitor set tau 
+monitor alpha
+monitor beta
+monitor sigma 
+monitor tau 
 update 10000 
 coda *

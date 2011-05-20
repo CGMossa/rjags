@@ -4,6 +4,6 @@ compile, nchains(2)
 parameters in bones-init.R
 initialize
 update 1000
-monitor set theta 
+monitor theta 
 update 10000 
 coda theta

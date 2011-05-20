@@ -4,9 +4,9 @@ compile, nchains(2)
 parameters in "hearts-inits.R"
 initialize
 update 1000
-monitor set theta
-monitor set beta
-monitor set p
+monitor theta
+monitor beta
+monitor p
 update 10000
 coda *
 

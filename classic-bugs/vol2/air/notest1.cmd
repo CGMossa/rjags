@@ -5,9 +5,9 @@ compile, nchains(2)
 inits in "air-inits.R"
 initialize
 update 10000
-monitor set theta0, thin(10)
-monitor set theta[2], thin(10)
-monitor set X, thin(10)
+monitor theta0, thin(10)
+monitor theta[2], thin(10)
+monitor X, thin(10)
 update 50000
 coda *
 

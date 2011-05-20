@@ -4,9 +4,9 @@ compile, nchains(2)
 parameters in orange-inits.R
 initialize
 update 1000
-monitor set mu
-monitor set sigma
-monitor set sigmaC
+monitor mu
+monitor sigma
+monitor sigmaC
 update 10000
 coda *
 

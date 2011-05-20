@@ -3,9 +3,9 @@ data in asia2-data.R
 compile, nchains(2) 
 initialize
 update 10000
-monitor set theta.b
-monitor set smoking[2]
-monitor set smoking[3]
+monitor theta.b
+monitor smoking[2]
+monitor smoking[3]
 update 10000 
 coda *
 

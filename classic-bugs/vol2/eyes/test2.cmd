@@ -11,9 +11,9 @@ compile, nchains(2)
 parameters in "eyes-inits.R"
 initialize
 update 1000 
-monitor set P, thin(20)
-monitor set lambda, thin(20) 
-monitor set sigma, thin(20) 
+monitor P, thin(20)
+monitor lambda, thin(20) 
+monitor sigma, thin(20) 
 update 40000 
 coda *
 

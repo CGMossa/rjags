@@ -8,11 +8,11 @@ compile, nchains(2)
 inits in "mice-init.R"
 initialize
 update 10000
-monitor set veh.control, thin(50)
-monitor set test.sub, thin(50) 
-monitor set pos.control, thin(50) 
-monitor set r, thin(50) 
-monitor set median, thin(50) 
+monitor veh.control, thin(50)
+monitor test.sub, thin(50) 
+monitor pos.control, thin(50) 
+monitor r, thin(50) 
+monitor median, thin(50) 
 update 500000
 coda *
 exit
