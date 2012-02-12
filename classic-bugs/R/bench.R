@@ -1,4 +1,4 @@
 library(coda)
-x <- read.openbugs()
+x <- read.openbugs(quiet=TRUE)
 benchstats <- summary(x)$statistics
 dump("benchstats", file=benchfile)

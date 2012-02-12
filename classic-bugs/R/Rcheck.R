@@ -1,4 +1,4 @@
-library(rjags)
+library(rjags, quietly=TRUE)
 
 read.jagsdata <- function(file)
 {

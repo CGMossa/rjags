@@ -3,10 +3,10 @@ different starting points. As pointed out in the WinBUGS manual.
 This parameterization leads to very poor mixing, hence these examples
 are not included in the test suite. You can run them with:
 
-jags notest1.cmd
-jags notest2.cmd
+jags notest3.cmd
+jags notest4.cmd
 
-Thin from within R you can then analyze the results with the coda package
+Then from within R you can then analyze the results with the coda package
 
 coda
 x <- mcmc.list(read.coda("stag1"), read.coda("stag2"))
