@@ -4,6 +4,7 @@ load glm
 compile, nchains(2)
 inits in "seeds-init.R"
 initialize
+samplers to foo-samplers.txt
 update 1000 
 monitor alpha0 , thin(10)
 monitor alpha1 , thin(10)

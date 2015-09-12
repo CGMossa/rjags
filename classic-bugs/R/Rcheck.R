@@ -1,12 +1,5 @@
 library(rjags, quietly=TRUE)
 
-read.jagsdata <- function(file)
-{
-  e <- new.env()
-  eval(parse(file), e)
-  return(as.list(e))
-}
-
 check.fun <- function() {
    checkstats <- summary(x)$statistics
    if (is.matrix(benchstats)) {
@@ -26,3 +19,15 @@ check.fun <- function() {
      cat("OK\n")
    }
 }
+
+check.data <- function(m, data, skip)
+{
+    mdata <- m$data()
+    if (!missing(skip)) {
+        mdata[skip] <- NULL
+        data[skip] <- NULL
+    }
+    ok <- isTRUE(all.equal(mdata[sort(names(mdata))], data[sort(names(data))]))
+    if (!ok) stop("Data mismatch")
+}
+

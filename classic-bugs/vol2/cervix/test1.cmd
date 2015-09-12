@@ -1,4 +1,4 @@
-load glm
+#load glm
 model in "cervix.bug" 
 data in "cervix-data.R"
 compile, nchains(2) 

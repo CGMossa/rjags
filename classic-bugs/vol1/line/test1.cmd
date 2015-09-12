@@ -2,6 +2,7 @@
 */
 model in line.bug
 data in line-data.R
+load glm
 compile, nchains(2)
 inits in line-inits.R
 initialize

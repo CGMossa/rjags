@@ -7,6 +7,7 @@ load glm
 compile, nchains(2)
 inits in "oxford-init.R"
 initialize
+samplers to foo-samplers.txt
 update 1000
 monitor alpha, thin(10)
 monitor beta1, thin(10)

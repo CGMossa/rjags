@@ -4,6 +4,7 @@ load glm
 compile, nchains(2)
 inits in lsat-init.R
 initialize
+samplers to foo-samplers.txt
 update 1000 
 monitor alpha 
 monitor beta 
