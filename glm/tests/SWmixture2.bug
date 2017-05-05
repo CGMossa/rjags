@@ -1,0 +1,34 @@
+/* Scaled Wishart distribution represented explicitly as a scale mixture
+   of Wishart random variables (Huang and Wand, 2013) 
+   With design matrix Z for random effects
+*/
+model {
+   for (i in 1:N) {
+      mu[i] <- alpha + inprod(Z[i,], eps[i,])
+      for (r in 1:nrep) {
+            y[i,r] ~ dnorm(mu[i], tau.y)
+      }
+      eps[i,1:m] ~ dmnorm(rep(0,m), tau.eps)
+   }
+   for (j in 1:m) {
+      eta[j] ~ dnorm(0, 1/(S*S)) T(0,)
+   }
+   alpha ~ dnorm(0, 1.0E-3)
+
+   df <- 2
+   tau.eps ~ dwish(R, m + df - 1)
+   for (i in 1:m) {
+      for (j in 1:(i-1)) {
+         R[i,j] <- 0
+      }
+      for (j in (i+1):m) {
+         R[i,j] <- 0
+      }
+      R[i,i] <- 2 * df * a[i]
+      a[i] ~ dgamma(0.5, 1/(S*S))
+   }
+
+   tau.y ~ dgamma(1.0E-3, 1.0E-3)
+
+   sigma.eps <- inverse(tau.eps)
+}

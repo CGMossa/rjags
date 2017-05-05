@@ -1,0 +1,18 @@
+/* Scaled gamma prior for precision of the random effects with
+   native parameterization, i.e. using dscaled.gamma distribution
+   With offset DELTA on the mean of the random effects
+*/	  
+model {
+   for (i in 1:N) {
+      for (r in 1:NREP) {
+         Y[i,r] ~ dnorm(mu.y[i], tau.y)
+      }
+      mu.y[i] <- alpha + eps[i] * Z[i]
+      eps[i] ~ dnorm(DELTA[i], tau.eps)
+   }
+   tau.y ~ dgamma(1e-3, 1e-3)
+   sigma.y <- 1/sqrt(tau.y)
+   tau.eps ~ dscaled.gamma(SCALE, DF)
+   sigma.eps <- 1/sqrt(tau.eps)
+   alpha ~ dnorm(0, 1e-6)
+}   

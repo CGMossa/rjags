@@ -1,0 +1,19 @@
+/* Native representation of scaled Wishart using the dscaled.wishart
+   distribution
+*/	
+model{
+   for (i in 1:N) {
+      for (j in 1:m) {
+         mu[i,j] <- alpha + Z * epsilon[i,j]
+         for (k in 1:nrep) {
+            y[i,j,k] ~ dnorm(mu[i,j], tau.y)
+         }
+      }
+      epsilon[i,1:m] ~ dmnorm(rep(0,m), tau.eps)
+   }
+   alpha ~ dnorm(0, 1.0E-3)
+   tau.eps ~ dscaled.wishart(rep(S,m), 2)
+   tau.y ~ dgamma(1.0E-3, 1.0E-3)
+
+   sigma.eps <- inverse(tau.eps)
+}

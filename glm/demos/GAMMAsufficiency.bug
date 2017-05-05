@@ -1,0 +1,14 @@
+model {
+   for (i in 1:N) {
+      for (r in 1:NREP) {
+         Y[i,r] ~ dnorm(mu.y[i], tau.y)
+      }
+      mu.y[i] <- alpha + eps[i]
+      eps[i] ~ dnorm(0, tau.eps)
+      xi[i] <- eps[i]/sigma.eps
+   }
+   tau.y ~ dgamma(SHAPE, RATE)
+   tau.eps ~ dgamma(SHAPE, RATE)
+   sigma.eps <- 1/sqrt(tau.eps)
+   alpha ~ dnorm(0, 1e-6)
+}   

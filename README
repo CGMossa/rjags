@@ -1,0 +1,3 @@
+This repository contains prototype code for some of the more
+numerically challenging parts of JAGS, as well as some tests
+and demonstrations for some of the samplers.

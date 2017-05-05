@@ -1,0 +1,19 @@
+/* Scaled gamma prior on precision of random effects
+   with redundant parameterization */
+model {
+   for (i in 1:N) {
+      for (r in 1:NREP) {
+         Y[i,r] ~ dnorm(mu.y[i], tau.y)
+      }
+      mu.y[i] <- alpha + nu.eps * xi[i] * Z[i]
+      xi[i] ~ dnorm(0, eta.eps)
+      eta[i] <- nu.eps * xi[i]
+   }
+   tau.y ~ dgamma(1e-3, 1e-3)
+   sigma.y <- 1/sqrt(tau.y)
+   eta.eps ~ dgamma(DF/2, DF/2)
+   nu.eps ~ dnorm(0, 1/(SCALE*SCALE)) T(0,)
+   tau.eps <- eta.eps/(nu.eps * nu.eps)
+   sigma.eps <- 1/sqrt(tau.eps)
+   alpha ~ dnorm(0, 1e-6)
+}   

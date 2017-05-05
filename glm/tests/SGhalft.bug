@@ -1,0 +1,19 @@
+/* Scaled gamma prior on the random effects precision
+   is equivalent to a half-t prior on the standard deviation
+   Here we use the ancillay parameterization
+*/
+model {
+   for (i in 1:N) {
+      for (r in 1:NREP) {
+         Y[i,r] ~ dnorm(mu.y[i], tau.y)
+      }
+      mu.y[i] <- alpha + sigma.eps * xi[i] * Z[i]
+      xi[i] ~ dnorm(0, 1)
+      eps[i] <- xi[i] * sigma.eps
+   }
+   tau.y ~ dgamma(1e-3, 1e-3)
+   sigma.y <- 1/sqrt(tau.y)
+   sigma.eps ~ dt(0, 1/(SCALE*SCALE), DF) T(0,)
+   tau.eps <- 1/(sigma.eps * sigma.eps)
+   alpha ~ dnorm(0, 1e-6)
+}   

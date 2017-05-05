@@ -1,0 +1,4 @@
+model {
+   X ~ dpois(lambda)
+   Y ~ dbin(pi, X)
+}

@@ -1,0 +1,17 @@
+/* Native representation of scaled Wishart using the scaled.wishart
+   distribution. With design matrix Z for random effects.
+*/	
+model{
+   for (i in 1:N) {
+      mu[i] <- alpha + inprod(Z[i,], epsilon[i,])
+      for (r in 1:nrep) {
+         y[i,r] ~ dnorm(mu[i], tau.y)
+      }
+      epsilon[i,1:m] ~ dmnorm(rep(0,m), tau.eps)
+   }
+   alpha ~ dnorm(0, 1.0E-3)
+   tau.eps ~ dscaled.wishart(rep(S,m), 2)
+   tau.y ~ dgamma(1.0E-3, 1.0E-3)
+
+   sigma.eps <- inverse(tau.eps)
+}

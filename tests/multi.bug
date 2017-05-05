@@ -1,0 +1,10 @@
+model {
+
+   X ~ dmulti(p, N)
+
+   for (i in 1:length(Y)) {
+      Y[i] ~ dbin(pi[i], X[i])	
+   }	   
+
+}
+   
