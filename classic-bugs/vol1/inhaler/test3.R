@@ -1,0 +1,13 @@
+source("../../R/Rcheck.R")
+d <- read.jagsdata("inhaler-data.R")
+inits <- read.jagsdata("inhaler-inits3.R")
+load.module("glm")
+m <- jags.model("inhaler3.bug", d, inits, n.chains=2)
+names(list.samplers(m))
+update(m, 1000)
+x <- coda.samples(m, c("a","beta","kappa","log.sigma","pi","sigma"),
+                  n.iter=1000, thin=1)
+plot(x, trace=FALSE)
+plot(x, dens=FALSE, smooth=FALSE)
+source("bench-test2.R")
+check.fun()

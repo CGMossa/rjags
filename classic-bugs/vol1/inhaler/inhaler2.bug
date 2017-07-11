@@ -55,13 +55,11 @@ model {
   kappa ~ dnorm(0, 1.0E-06);
 
 # ordered cut points for underlying continuous latent variable  
-  a <- sort(a0)
   for(i in 1:3) {
-     a0[i] ~ dnorm(0, 1.0E-6);
+     a[i] ~ dnorm(0, 1.0E-6);
   }
  
-  ##tau ~ dgamma(0.001, 0.001);
-  tau ~ dscaled.gamma(10, 2);
+  tau ~ dgamma(1.0E-3, 1.0E-3);
   sigma <- sqrt(1/tau);
   log.sigma <- log(sigma);
 
