@@ -1,7 +1,7 @@
 ## By default we run examples in all sub-directories.  This can be
 ## overridden by the user-specified variable "EXAMPLES"
  
-EXAMPLES ?= blocker bones dyes equiv leuk line litters mice pump \
+EXAMPLES ?= blocker bones dyes equiv inhaler leuk line litters mice pump \
 	    rats salm seeds oxford lsat
 
 export JAGS ?= /usr/local/bin/jags
