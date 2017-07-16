@@ -84,9 +84,6 @@ namespace jags {
 	    //Set new value of precision parameter
 	    double x = 1/(sigma1 * sigma1);
 	    _tau->setValue(&x, 1, _chain);
-
-	    //Rescale random effects
-	    rescaleSigma(&sigma1, &sigma0, 1);
 	}
 
 	bool REGamma::isAdaptive() const
