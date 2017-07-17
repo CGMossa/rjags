@@ -1,11 +1,11 @@
-model in inhaler3.bug
+model in inhaler1.bug
 data in inhaler-data.R
 load glm
 compile, nchains(2)
-parameters in inhaler-inits2.R
+parameters in inhaler-inits.R
 initialize
-samplers to foo-samplers.txt
 update 1000
+samplers to foo-samplers.txt
 monitor a, thin(10)
 monitor beta, thin(10)
 monitor kappa, thin(10)

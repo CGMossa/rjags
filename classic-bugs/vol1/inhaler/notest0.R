@@ -1,6 +1,6 @@
 source("../../R/Rcheck.R")
 d <- read.jagsdata("inhaler-data.R")
-inits <- read.jagsdata("inhaler-inits.R")
+inits <- read.jagsdata("inhaler0-inits.R")
 m <- jags.model("inhaler.bug", d, inits, n.chains=2)
 ## Check data consistency, skipping variables created in data block
 check.data(m, d, skip=c("group", "response"))

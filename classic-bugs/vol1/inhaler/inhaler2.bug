@@ -59,7 +59,7 @@ model {
      a[i] ~ dnorm(0, 1.0E-6);
   }
  
-  tau ~ dgamma(1.0E-3, 1.0E-3);
+  tau ~ dscaled.gamma(10, 2);
   sigma <- sqrt(1/tau);
   log.sigma <- log(sigma);
 
