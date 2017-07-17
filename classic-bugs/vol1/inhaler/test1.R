@@ -7,7 +7,5 @@ names(list.samplers(m))
 update(m, 1000)
 x <- coda.samples(m, c("a","beta","kappa","log.sigma","pi","sigma"),
                   n.iter=20000, thin=10)
-plot(x, trace=FALSE)
-plot(x, dens=FALSE, smooth=FALSE)
 source("bench-test1.R")
 check.fun()

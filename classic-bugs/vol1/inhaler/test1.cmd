@@ -5,7 +5,6 @@ compile, nchains(2)
 parameters in inhaler-inits.R
 initialize
 update 1000
-samplers to foo-samplers.txt
 monitor a, thin(10)
 monitor beta, thin(10)
 monitor kappa, thin(10)
