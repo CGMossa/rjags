@@ -5,6 +5,7 @@ EXAMPLES ?= blocker bones dyes equiv inhaler leuk line litters mice pump \
 	    rats salm seeds oxford lsat
 
 export JAGS ?= /usr/local/bin/jags
+export TIME ?= /usr/bin/time
 
 ## Expand example names to make targets
 
@@ -13,12 +14,13 @@ check_EX=$(addprefix check_,$(EXAMPLES))
 Rcheck_EX=$(addprefix Rcheck_,$(EXAMPLES))
 clean_EX=$(addprefix clean_,$(EXAMPLES))
 distclean_EX=$(addprefix distclean_,$(EXAMPLES))
+checktime_EX=$(addprefix checktime_,$(EXAMPLES))
 
 ## All make targets are phony: i.e. they do not correspond to file
 ## names
 
-.PHONY: all bench check Rcheck clean distclean \
-	$(bench_EX) $(check_EX) $(Rcheck_EX) $(clean_EX) $(distclean_EX)
+.PHONY: all bench check checktime Rcheck clean distclean \
+	$(bench_EX) $(check_EX) $(checktime_EX) $(Rcheck_EX) $(clean_EX) $(distclean_EX)
 
 ## Make targets
 
@@ -28,6 +30,7 @@ check: $(check_EX)
 Rcheck: $(Rcheck_EX)
 clean: $(clean_EX)
 distclean: $(distclean_EX)
+checktime: $(checktime_EX)
 
 ## Dispatch targets to subdirectories. They can be run in parallel
 
@@ -45,3 +48,6 @@ $(clean_EX):
 
 $(distclean_EX): 
 	$(MAKE) -f $(CURDIR)/Makefile.sub -C $(patsubst distclean_%,%,$@) distclean
+
+$(checktime_EX): 
+	$(MAKE) -f $(CURDIR)/Makefile.sub -C $(patsubst checktime_%,%,$@) checktime

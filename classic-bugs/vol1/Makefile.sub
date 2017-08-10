@@ -1,7 +1,7 @@
 ## -*-Makefile-*-
 ## Common makefile to be run in each subdirectory
 
-.PHONY: bench check Rcheck clean distclean
+.PHONY: bench check checktime Rcheck clean distclean
 
 bench: test1.cmd
 	@for cmdfile in `ls test*.cmd`; do \
@@ -20,6 +20,16 @@ check.OK: test1.cmd
 	   touch check.OK || exit 1; \
 	done;
 
+checktime: checktime.OK
+
+checktime.OK: test1.cmd
+	@for cmdfile in `ls test*.cmd`; do \
+	   rm -f checktime.OK; \
+	   $(TIME) -f "$${d} $${cmdfile} %e %U %S" -o times -a \
+	   $(JAGS) $${cmdfile} >> /dev/null 2>> /dev/null && \
+	   touch checktime.OK || exit 1; \
+	done;
+
 Rcheck: Rcheck.OK
 
 Rcheck.OK: test1.R
@@ -30,7 +40,7 @@ Rcheck.OK: test1.R
 	done;
 
 clean:
-	@rm -f core jags.dump CODAchain*.txt CODAindex.txt gmon.out check.log Rcheck.log Rcheck.OK check.OK
+	@rm -f core jags.dump CODAchain*.txt CODAindex.txt gmon.out check.log Rcheck.log Rcheck.OK check.OK checktime.OK
 
 distclean: clean
 	@rm -f bench-*.R 
