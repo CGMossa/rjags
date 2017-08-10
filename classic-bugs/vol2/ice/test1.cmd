@@ -1,5 +1,6 @@
 model in "icear.bug"
 data in "ice-data.R"
+load glm
 compile, nchains(2)
 parameters in "ice-inits.R"
 initialize
