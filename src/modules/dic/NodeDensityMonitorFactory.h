@@ -3,14 +3,15 @@
 
 #include <model/MonitorFactory.h>
 #include <model/Monitor.h>
-// Required for DensityType enum:
-#include <model/NodeArraySubset.h>
 
 namespace jags {
 namespace dic {
 
-	enum MonitorType {TRACE, MEAN, VARIANCE, TOTAL};
+// Required for DensityType enum:
 
+    /**
+     * @short Factory for creating density-related monitors for a given node
+     */
     class NodeDensityMonitorFactory : public MonitorFactory
     {
       public:

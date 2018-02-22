@@ -5,6 +5,7 @@
 //#include "DensityTotal.h"
 
 #include <model/BUGSModel.h>
+#include <model/NodeArraySubset.h>
 #include <graph/Graph.h>
 #include <graph/Node.h>
 #include <sarray/RangeIterator.h>
@@ -159,25 +160,25 @@ namespace dic {
 		    msg = string("Variable ") + name + " not found";
 		    return 0;
 		}
-
+		
 		/* Create the correct subtype of monitor */
 
 		Monitor *m = 0;
 
 		if (monitor_type == TRACE) {
-			m = new DensityTrace(NodeArraySubset(array, range), density_type, monitor_name);
+			m = new DensityTrace(NodeArraySubset(array, range).nodes(), density_type, monitor_name);
 		}
 /*		else if (monitor_type == MEAN) {
-			m = new DensityMean(NodeArraySubset(array, range), density_type, monitor_name);
+			m = new DensityMean(NodeArraySubset(array, range).nodes(), density_type, monitor_name);
 		}
 		else if (monitor_type == VARIANCE) {
-			m = new DensityVariance(NodeArraySubset(array, range), density_type, monitor_name);
+			m = new DensityVariance(NodeArraySubset(array, range).nodes(), density_type, monitor_name);
 		}
 		else if (monitor_type == TOTAL) {
-			m = new DensityTotal(NodeArraySubset(array, range), density_type, monitor_name);
+			m = new DensityTotal(NodeArraySubset(array, range).nodes(), density_type, monitor_name);
 		}
 */		else {
-			throw std::logic_error("Unimplemented monitor_type in NodeDensityMonitorFactory");
+			throw std::logic_error("Unimplemented MonitorType in NodeDensityMonitorFactory");
 		}
 		
 		/* Set name attributes */
@@ -216,4 +217,5 @@ namespace dic {
 		return "dic::NodeDensity";
     }
 	
-}}
+}
+}
