@@ -9,8 +9,6 @@
 namespace jags {
     namespace dic {
 	
-	enum DensityType {DENSITY, LOGDENSITY, DEVIANCE};
-	
    	/**
    	 * @short Stores values of density/log density/deviance corresponding to sampled values of a given Node
 	 *
@@ -20,7 +18,7 @@ namespace jags {
  	  protected:
    	    std::vector<Node const *> _nodes;
    	    std::vector<std::vector<double> > _values; // density/log density/deviance corresponding to sampled values
-		DensityType const _density_type;
+		DensityType const _density_type;  // enum is defined in model/Monitor.h
 		unsigned int const _nchain;
    	  public:
    	    DensityTrace(std::vector<Node const *> const &nodes, DensityType const density_type, std::string const &monitor_name);

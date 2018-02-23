@@ -2,6 +2,7 @@
 #include <graph/Node.h>
 #include <distribution/Distribution.h>
 // Required for PDFtype enum
+#include <util/nainf.h>
 
 #include "DensityTrace.h"
 
@@ -19,7 +20,7 @@ namespace dic {
 		_nchain(nodes[0]->nchain()), _values(nodes[0]->nchain())
     {
 		if( _density_type != DENSITY && _density_type != LOGDENSITY && _density_type != DEVIANCE ) {
-			throw std::logic_error("Unimplemented DensityType in NodeDensityMonitorFactory");
+			throw std::logic_error("Unimplemented DensityType in DensityTrace");
 		}
     }
 
@@ -28,7 +29,9 @@ namespace dic {
 		for (unsigned int ch = 0; ch < _nchain; ++ch) {
 		    for (unsigned int i = 0; i < _nodes.size(); ++i) {
 				double newval = _nodes[i]->logDensity(ch, PDF_FULL);
-				if( _density_type == DENSITY ) {
+				if (newval == JAGS_NA) {
+				    // Don't try and convert NA to density or deviance
+				}else if( _density_type == DENSITY ) {
 					newval = std::exp(newval);
 				}
 				else if ( _density_type == DEVIANCE ) {
