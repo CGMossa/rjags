@@ -1,7 +1,9 @@
 source("../../R/Rcheck.R")
 load.module("glm")
 d <- read.jagsdata("epil-data.R")
-m <- jags.model("epil2.bug", data=d, n.chains=2)
+d$Visit <- NULL #Variable Visit not used in this model
+inits <- read.jagsdata("epil-inits.R")
+m <- jags.model("epil2.bug", data=d, inits=inits, n.chains=2)
 check.data(m, d)
 update(m, 1000)
 x <- coda.samples(m, c("alpha0", "alpha.Base", "alpha.Trt", "alpha.BT",
