@@ -1,0 +1,13 @@
+data {
+   for (i in 1:length(x)) {
+      dummy[i] <- 0
+   }
+}
+model {
+   for (i in 1:length(x)) {
+      dummy[i] ~ dloglik(ll[i])
+      ll[i] <- - 0.5 * ((x[i] - mu) / sigma)^2 - log(sigma)
+   }
+   mu ~ dnorm(0, 1.0E-4)
+   sigma ~ dunif(0, 10)
+}
