@@ -20,6 +20,17 @@ check.OK: test1.cmd
 	   touch check.OK || exit 1; \
 	done;
 
+
+checktime: checktime.OK
+
+checktime.OK: test1.cmd
+	@for cmdfile in `ls test*.cmd`; do \
+	   rm -f checktime.OK; \
+	   $(TIME) -f "$(notdir $(CURDIR)) $${cmdfile} %e %U %S" -o times -a \
+	   $(JAGS) $${cmdfile} >> /dev/null 2>> /dev/null && \
+	   touch checktime.OK || exit 1; \
+	done;
+
 Rcheck: Rcheck.OK
 
 Rcheck.OK: test1.R
@@ -30,7 +41,7 @@ Rcheck.OK: test1.R
 	done;
 
 clean:
-	@rm -f core jags.dump CODAchain*.txt CODAindex.txt gmon.out check.log Rcheck.log Rcheck.OK check.OK
+	@rm -f core jags.dump CODAchain*.txt CODAindex.txt gmon.out check.log Rcheck.log Rcheck.OK check.OK times
 
 distclean: clean
 	@rm -f bench-*.R 

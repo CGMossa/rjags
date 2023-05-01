@@ -1,5 +1,5 @@
 source("../../R/Rcheck.R")
-load.module("glm")
+##load.module("glm")
 d <- read.jagsdata("salm-data.R")
 inits <- read.jagsdata("salm-init.R")
 m <- jags.model("salm.bug", d, inits, n.chains=2)

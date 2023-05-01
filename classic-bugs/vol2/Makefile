@@ -45,3 +45,6 @@ $(clean_EX):
 
 $(distclean_EX): 
 	$(MAKE) -f $(CURDIR)/Makefile.sub -C $(patsubst distclean_%,%,$@) distclean
+
+$(checktime_EX): 
+	$(MAKE) -f $(CURDIR)/Makefile.sub -C $(patsubst checktime_%,%,$@) checktime
