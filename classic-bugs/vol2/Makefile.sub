@@ -3,7 +3,7 @@
 
 .PHONY: bench check Rcheck clean distclean
 
-bench: test1.cmd
+bench: 
 	@for cmdfile in `ls test*.cmd`; do \
 	   rm -f bench.log; \
 	   $(JAGS) $${cmdfile} >> bench.log 2>> bench.log && \
@@ -12,7 +12,7 @@ bench: test1.cmd
 
 check: check.OK
 
-check.OK: test1.cmd
+check.OK: 
 	@for cmdfile in `ls test*.cmd`; do \
 	   rm -f check.log check.OK; \
 	   $(JAGS) $${cmdfile} >> check.log 2>> check.log && \
@@ -23,7 +23,7 @@ check.OK: test1.cmd
 
 checktime: checktime.OK
 
-checktime.OK: test1.cmd
+checktime.OK: 
 	@for cmdfile in `ls test*.cmd`; do \
 	   rm -f checktime.OK; \
 	   $(TIME) -f "$(notdir $(CURDIR)) $${cmdfile} %e %U %S" -o times -a \
@@ -33,7 +33,7 @@ checktime.OK: test1.cmd
 
 Rcheck: Rcheck.OK
 
-Rcheck.OK: test1.R
+Rcheck.OK: 
 	@for cmdfile in `ls test*.R`; do \
 	   rm -f Rcheck.log Rcheck.OK; \
 	   Rscript $${cmdfile} >> Rcheck.log 2>> Rcheck.log && \
