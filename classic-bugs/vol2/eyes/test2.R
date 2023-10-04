@@ -5,6 +5,6 @@ m <- jags.model("eyes2.bug", data, inits, n.chains=2)
 check.data(m, data)
 update(m, 1000)
 x <- coda.samples(m, c("P", "lambda","sigma"), thin=20, n.iter=40000)
-source("bench-test1.R")
+source("bench-test2.R")
 check.fun()
 
