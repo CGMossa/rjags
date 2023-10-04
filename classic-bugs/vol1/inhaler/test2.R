@@ -1,6 +1,6 @@
 source("../../R/Rcheck.R")
 d <- read.jagsdata("inhaler-data.R")
-inits <- read.jagsdata("inhaler-inits2.R")
+inits <- read.jagsdata("inhaler-inits.R")
 load.module("glm")
 m <- jags.model("inhaler2.bug", d, inits, n.chains=2)
 names(list.samplers(m))
