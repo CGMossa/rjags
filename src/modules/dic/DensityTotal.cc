@@ -17,8 +17,8 @@ using std::exp;
 namespace jags {
 namespace dic {
 
-    DensityTotal::DensityTotal(vector<Node const *> const &nodes, 
-			       DensityType const density_type)
+    DensityTotalTrace::DensityTotalTrace(vector<Node const *> const &nodes, 
+					 DensityType const density_type)
 	: TraceMonitor(nodes), _density_type(density_type)
     {
 	// Sanity check that input arguments match to this function:
@@ -41,7 +41,7 @@ namespace dic {
 	*/
     }
 
-    vector<double> DensityTotal::stat(unsigned int ch)
+    vector<double> DensityTotalTrace::stat(unsigned int ch)
     {
 	double loglik = 0.0;
 	for (auto p = nodes().begin(); p != nodes().end(); ++p) {
@@ -60,7 +60,7 @@ namespace dic {
 	return vector<double>(1, loglik);
     }
 	
-    vector<unsigned long> DensityTotal::dim() const
+    vector<unsigned long> DensityTotalTrace::dim() const
     {
 	return vector<unsigned long>(1, 1UL);
     }
