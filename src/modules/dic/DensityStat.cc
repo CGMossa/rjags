@@ -1,16 +1,13 @@
 #include <config.h>
-#include <graph/Node.h>
-#include <distribution/Distribution.h>
-// Required for PDFtype enum
-#include <util/nainf.h>
 
 #include "DensityStat.h"
+
+#include <graph/Node.h>
 
 #include <cmath>
 #include <stdexcept>
 
 using std::vector;
-using std::string;
 using std::exp;
 using std::logic_error;
 
@@ -24,21 +21,8 @@ namespace jags {
 				 DensityType density_type)
 	    : MonitorStat(nodes.size()), _nodes(nodes), _density_type(density_type)
 	{
-	    // Sanity check that input arguments match to this function:
-	
-	    switch(density_type) {
-	    case DENSITY:
-	    case LOGDENSITY:
-	    case DEVIANCE:
-		break;
-	    case DENSITY_TOTAL:
-	    case LOGDENSITY_TOTAL:
-	    case DEVIANCE_TOTAL:
-		throw logic_error("Incompatible DensityType in DensityStat");
-		break;
-	    case DTUNSET:
+	    if (density_type == DTUNSET) {
 		throw logic_error("Unimplemented DensityType in DensityStat");
-		break;
 	    }
 	}
 
@@ -57,9 +41,6 @@ namespace jags {
 		case LOGDENSITY:
 		    value[i] = loglik;
 		    break;
-		case DENSITY_TOTAL:
-		case LOGDENSITY_TOTAL:
-		case DEVIANCE_TOTAL:
 		case DTUNSET:
 		    break; //-Wswitch
 		}
