@@ -10,14 +10,14 @@ set.factory("glm::REGamma", FALSE, type="sampler")
 
 ### Choice of sample size: large(ish) sample N=100 or small sample N=10
 N <- 100
-N <- 10
+##N <- 10
 
 NREP <- 2
 
 
 ### Choice of true standard deviation for random effects
 sigma.eps <- 0.1
-###sigma.eps <- 5
+##sigma.eps <- 5
 
 sigma.eps <- 3
 sigma.tau <- 2
@@ -29,7 +29,7 @@ Z <- rnorm(N)
 
 ## Choice of prior: weakly informative (SCALE=10) or strongly informative (0.1)
 SCALE <- 10
-SCALE <- 0.1
+##SCALE <- 0.1
 
 DF <- 2
 THIN <- 100

@@ -1,0 +1,158 @@
+---
+title: "Testing the streaming variance estimator"
+format: html
+editor: visual
+---
+
+## Online variance estimator
+
+The function `update_sigma` calculates an streaming estimate of the mean and variance given the current value `x`, and current estimates of the mean `mu` and variance `Sigma` respectively. A Robbins-Munro stochastic approximation is returned using the supplied learning rate `lambda`.
+
+```{r}
+update_sigma <- function(x, mu, Sigma, lambda) {
+
+  delta <- x - mu
+  mu_new <- (1 - lambda) * mu + lambda * x
+  delta_new <- x - mu_new
+
+  term <- 0.5 * (tcrossprod(delta, delta_new) +
+                 tcrossprod(delta_new, delta))
+
+  Sigma_new <- (1 - lambda) * Sigma + lambda * term
+
+  list(mu = mu_new, Sigma = Sigma_new)
+}
+
+```
+
+## Learning rate
+
+The learning rate is derived from the target effective sample size. Given a function ESS that returns the target effective sample size for any iteration, the function solve_lambda returns the iteration to be used at iteration t.
+
+```{r}
+solve_lambda <- function(ESS, t, ...) {
+    S0 <- ESS(t-1, ...)
+    S1 <- ESS(t, ...)
+    delta <- S1 - S0
+    
+    (1 + sqrt(S0*(1-delta)/S1))/(1 + S0)
+}
+```
+
+If the function ESS has optional parameters, these are passed via the `...` argument.
+
+## Target effective sample size
+
+The target ESS is designed for use with a prior that represents information corresponding to `n0` observations. The effective size is `n0 + 1` for the first iteration then each new iteration adds information equivalent to a fractional observation with weight $b \in (0,1)$.
+
+```{r}
+ESS_forgetting_with_prior <- function(t, b, n0) {
+  if (t <= 1) {
+    n0 + t
+  } else {
+    n0 + b*(t-1)
+  }
+}
+```
+
+## Simulating data
+
+We simulate `N=1000` samples from a `D=10` dimensional multivariate normal distribution. The variance covariance matrix is common to all observations, but drawn from an inverse Wishart distribution with D+1 degrees of freedom. This means that the correlation parameters all have a marginal uniform distribution.
+
+The prior distribution is independent normal with standard deviation `PRIOR_SD=1` representing `N0= 30 + D` prior observations.
+
+```{r}
+library(MASS)
+D <- 10
+N <- 1000
+PRIOR_SD <- 1
+N0 <- 30 + D
+set.seed(260308)
+Omega <- rWishart(1, D+2, diag(1,D))[,,1]
+Sigma_true <- solve(Omega)
+X <- mvrnorm(N, mu=rep(0,D), Sigma=Sigma_true)
+```
+
+## Estimating sigma
+
+The function estimate_sigma estimates the posterior mean and variance. Since we want to look at convergence we keep all iterations.
+
+```{r}
+estimate_sigma <- function(X, b=0.5, prior_sd=PRIOR_SD, n0=N0) {
+  N <- nrow(X)
+  d <- ncol(X)
+  Cor <- Sigma <- array(0, dim=c(d,d,N+1))
+  Sigma[,,1] <- diag(1, d)*prior_sd
+  Cor[,,1] <- cov2cor(Sigma[,,1])
+  mu <- matrix(0, nrow=d, ncol=N+1)
+  for (t in 1:N) {
+    lambda <- solve_lambda(ESS_forgetting_with_prior, t, b=b, n0=n0)
+    update <- update_sigma(X[t,], mu[,t], Sigma[,,t], lambda)
+    mu[,t+1] <- update$mu
+    Sigma[,,t+1] <- update$Sigma
+    Cor[,,t+1] <- cov2cor(update$Sigma)
+  }
+  list(mu=mu, Sigma=Sigma, Cor=Cor)
+}
+estimates <- estimate_sigma(X)
+```
+
+## Checking convergence
+
+First we compare the variance with the true data generating value. This should converge to 1 for each dimension.
+
+```{r}
+varmat <- apply(estimates$Sigma, 3, diag)
+truevar <- diag(Sigma_true)
+matplot(t(varmat/truevar), type="l")
+abline(h=1, lty=2)
+```
+
+Then we check the convergence of the correlations
+
+```{r}
+cormat <- apply(estimates$Cor, 3, function(A) A[upper.tri(A)])
+truecor <- cov2cor(Sigma_true)
+truecor <- truecor[upper.tri(truecor)]
+matplot(t(cormat - truecor), type="l")
+```
+
+## Further checks
+
+What happens if we get the prior standard deviation wrong? Rerun the estimates with a prior standard deviation that is too small by two orders of magnitude
+
+```{r}
+estimates2 <- estimate_sigma(X, prior_sd = 0.01)
+```
+
+```{r}
+varmat <- apply(estimates2$Sigma, 3, diag)
+matplot(t(varmat/truevar), type="l")
+abline(h=1, lty=2)
+```
+
+```{r}
+cormat <- apply(estimates2$Cor, 3, function(A) A[upper.tri(A)])
+matplot(t(cormat - truecor), type="l")
+```
+
+Similarly, suppose the prior standard deviation is too large by an order of magnitude?
+
+```{r}
+estimates3 <- estimate_sigma(X, prior_sd = 100)
+```
+
+```{r}
+varmat <- apply(estimates3$Sigma, 3, diag)
+matplot(t(varmat/truevar), type="l", log="y")
+abline(h=1, lty=2)
+```
+
+Note the use of the log scale for the variance ratio.
+
+```{r}
+cormat <- apply(estimates3$Cor, 3, function(A) A[upper.tri(A)])
+matplot(t(cormat - truecor), type="l")
+```
+
+It takes longer to recover from this mis-specified prior but convergence is reached by iteration 1000.

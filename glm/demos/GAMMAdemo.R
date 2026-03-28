@@ -19,8 +19,8 @@ sim.gamma <- function(sigma.y, sigma.eps, modfile, shape=1e-3, rate=1e-3)
 
     data <- list(N=N, NREP=NREP, SHAPE=SHAPE, RATE=RATE, Y=Y)
     m <- jags.model(modfile, data=data)
-    update(m, 1000)
-    coda.samples(m, c("tau.eps", "sigma.eps", "tau.y"), n.iter=1000)
+    update(m, 10000)
+    coda.samples(m, c("tau.eps", "sigma.eps", "tau.y"), n.iter=100000, thin=100)
 }
 
 s <- vector("list", 3)

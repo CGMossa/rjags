@@ -1,0 +1,327 @@
+---
+title: "Fast adaptive Random Walk Metropolis-Hastings"
+format: html
+editor: visual
+---
+
+```{r}
+library(mvtnorm)
+```
+
+### Introduction
+
+This document explains the R prototype code for a fast adaptive random walk Metropolis-Hastings algorithm to be incorporated into JAGS 5.0.0. This work is inspired by Spencer (2021) who in turn built on previous work on adaptive Metropolis-Hastings. Spencer (2021) considers simultaneous shaping and scaling of the proposal distribution. The ideal shape is proportional to the variance-covariance matrix of the target distribution. The ideal step size (for high dimensional target distributions) attains a target acceptance rate of 0.234.
+
+The important innovations of Spencer (2021) are:
+
+-   Use of an adaptive variance estimate that progressively discards early samples from the Markov chain. This is useful because the chain may start at a point very far away from the main support of the target distribution. The use of a "forgetting function" to discard the earlier observations allows the influence of an initial transient in the Markov chain to be rapidly removed, leading to faster adaptation.
+
+-   When the shaping and scaling targets are in conflict we need to decide which one takes priority. Spencer (2021) demonstrates empirically that allowing the step size to shrink too far in an attempt to attain the target acceptance rate can lead to sub-optimal performance in terms of other measures such as effective sample size and expected squared jump distance. He recommends a lower bound on the step size.
+
+Here we build on this work with some changes:
+
+-   The adaptive variance estimator used by Spencer (2021) requires the entire history of the Markov chain. Here we use a streaming stochastic approximation algorithm. The learning rate of the stochastic approximation is designed to progressively down-weight early observations so that their influence is effectively removed. Details of this procedure outlined in the documents "Testing streaming weights" and "Online variance estimator".
+
+-   The lower bound on the step size means that the Markov chain may have an acceptance rate well below the target. We compensate this with a delayed rejection algorithm which attempts progressively smaller step sizes if the previous proposal is rejected. This allows local exploration of the posterior distribution in between the larger jumps that are necessary for good mixing.
+
+-   For optimizing the step size by stochastic search, instead of using the Robbins-Munro algorithm, we use the Polyak-Juditsky algorithm, which has larger increments and then averages out the target over the whole history. We sacrifice asymptotic efficiency for improved small sample behaviour and robustness. The Polyak-Juditsky algorithm should allow us to avoid restarting the stochastic search algorithm if we move too far away from the initial value, as suggested by Garthwaite, Fan and Sisson (2016) for the Robbins-Munro algorithm.
+
+### Functions for learning the posterior mean and variance
+
+The `update_proposal` function returns running estimators of the mean and variance of the target distribution using a stochastic approximation algorithm. It updates the current estimates $\mu, \Sigma$ of the mean and variance using information in the sample $x$. The learning rate $\lambda \in (0,1)$ determines the balance between the current estimates and the new data. This is a generalization of Welford's algorithm (which is obtained with the choice $\lambda = 1/n$ .
+
+```{r}
+update_proposal <- function(x, mu, Sigma, lambda) {
+
+  delta <- x - mu
+  mu_new <- (1 - lambda) * mu + lambda * x
+  delta_new <- x - mu_new
+
+  term <- 0.5 * (tcrossprod(delta, delta_new) +
+                 tcrossprod(delta_new, delta))
+
+  Sigma_new <- (1 - lambda) * Sigma + lambda * term
+
+  list(mu = mu_new, Sigma = Sigma_new)
+}
+
+```
+
+The `solve_lambda` function produces the learning rate used by the `update_proposal` function. It calculates the learning rate based on a target effective sample size (ESS).
+
+```{r}
+solve_lambda <- function(ESS, t, ...) {
+    S0 <- ESS(t-1, ...)
+    S1 <- ESS(t, ...)
+    delta <- S1 - S0
+    
+    (1 + sqrt(S0*(1-delta)/S1))/(1 + S0)
+}
+```
+
+The target for ESS at iteration $t$ is $n_0 + 1 + b(t-1)$. The starting value for the estimator is assumed to encode prior information equivalent to $n_0$ pseudo observations. The ESS grows in such a way that it preserves only a fraction $b \in (0,1)$ of the total information in the sample. Combined with the `solve_lambda` function, this produces case weights for the mean and variance estimators that privilege more recent observations and down-weighting older observations close to zero, effectively forgetting them. This is explored in more detail in the document **Testing Streaming Weights**.
+
+```{r}
+ESS_target <- function(t, b, n0) {
+  if (t <= 1) {
+    n0 + t
+  } else {
+    n0 + 1 + b*(t-1)
+  }
+}
+```
+
+### Delayed rejection
+
+The Metropolis-Hastings sampler uses a delayed rejection algorithm. If the initial proposal is rejected, a new proposal is attempted with a smaller step size. Keeping the overall transition in detailed balance requires careful accounting for the acceptance probabilities. The reason for this is explained in more detail below.
+
+```{r}
+pbackward <- function(xlist, logdensity, Sigma, ss, start, end) {
+  stage = start - end
+  alpha <- exp(logdensity[end] - logdensity[start])
+  if (stage > 1) {
+     for (i in 1:(stage-1)) {
+       pf <- pforward(xlist, logdensity, Sigma, ss, end, end+i)
+       pb <- pbackward(xlist, logdensity, Sigma, ss, start, start-i)
+       if (pf == 1 || pb == 1) {
+          ## Proposal is invalid because we should have accepted an earlier proposal with probability 1
+          return(-1)
+       }
+       if (pf == -1 || pb == -1) {
+          ## Same as above, but the error occurred in a recursive call to pforward or pbackward
+          return(-1)
+       }
+
+       N <- (1 - pf) * dmvnorm(xlist[[end+i]], mean=xlist[[end]], sigma = Sigma * ss[i])
+       D <- (1 - pb) * dmvnorm(xlist[[start-i]], mean=xlist[[start]], sigma = Sigma * ss[i])
+       alpha <- alpha * N / D
+     }
+  }
+  min(1, alpha)
+}
+
+pforward <- function(xlist, logdensity, Sigma, ss, start, end) {
+  stage = end - start
+  alpha <- exp(logdensity[end] - logdensity[start])
+  if (stage > 1) {
+     for (i in 1:(stage-1)) {
+       pb <- pbackward(xlist, logdensity, Sigma, ss, end, end-i)
+       pf <- pforward(xlist, logdensity, Sigma, ss, start, start+i)
+       if (pf == 1 || pb == 1 || pf == -1 || pb == -1) {
+          ## Proposal is invalid because we should have accepted an earlier proposal with probability 1
+          return(-1)
+       }
+       N <- (1 - pb) * dmvnorm(xlist[[end-i]], mean=xlist[[end]], sigma = Sigma * ss[i])
+       D <- (1 - pf) * dmvnorm(xlist[[start+i]], mean=xlist[[start]], sigma = Sigma * ss[i])
+       alpha <- alpha * N / D
+     }
+  }
+  min(1, alpha)
+}
+
+delayed_rejection <- function(xlist, logdensity, Sigma, ss) {
+  alpha <- pforward(xlist, logdensity, Sigma, ss, 1, length(xlist))
+  max(0, alpha)
+}
+```
+
+### Adaptive random walk Metropolis-Hastings
+
+```{r}
+adaptive_RWMH <- function(N, X0, a=0.234, logdensity, ESS=ESS_target, 
+                          lstep_min=0, prior.scale=1, ...) {
+
+  d <- length(X0)
+  c <- 2.38^2/d
+  lstep <- theta <- 0
+  nstart <- 5/(a*(1-a))
+  A <- - qnorm(a/2)
+  delta <- (1 - 1/d) * ( sqrt(2*pi)*exp(A^2/2)/(2*A)) + 1/(d*a*(1-a))
+  
+  ## Set up arrays to hold monitored values
+  X_samples <- matrix(0, nrow=N, ncol=d)
+  alpha_samples <- numeric(N)
+  lstep_samples <- numeric(N)
+  Sigma_samples <- array(0, dim=c(N,d,d))
+  ## Initialize chain
+  X <- X0
+  Sigma_cur <- diag(1, d) * prior.scale 
+  mu_cur <- rep(0, d)
+  dlseq <- c(1, 0.5, 0.2, 0.1)
+  for (t in 1:N) {
+    xlist <- list(X)
+    ldvec <- logdensity(X)
+    ss <- c*exp(lstep)*dlseq
+    for (k in seq_along(dlseq)) {
+        ## Delayed rejection loop
+        Y = rmvnorm(1, X, ss[k]*Sigma_cur)[1,]
+        xlist[[k+1]] = Y
+        ldvec[k+1] <- logdensity(Y)
+        alpha = delayed_rejection(xlist, ldvec, Sigma_cur, ss)
+        if (k==1) {
+           ## Tune the step size to the first proposal 
+           alpha.bar <- alpha
+        }
+        if (runif(1) <= alpha) {
+          X = Y # Accept proposal
+          break # Stop delayed rejection
+        }
+    }
+    ## Reshape proposal distribution
+    lambda <- solve_lambda(ESS, t=t, ...)
+    update <- update_proposal(X, mu_cur, Sigma_cur, lambda)
+    mu_cur <- update$mu
+    Sigma_cur <- update$Sigma
+
+    ## Rescale step size
+    theta <- max(lstep_min, theta + delta*(alpha.bar - a)/sqrt(nstart + t))
+    lstep <- lstep + (theta - lstep)/(nstart + t)
+    ## Monitor current values
+    X_samples[t,] <- X
+    alpha_samples[t] <- alpha.bar
+    lstep_samples[t] <- lstep
+    Sigma_samples[t,,] <- Sigma_cur
+  }
+  return(list(X=X_samples, alpha=alpha_samples, lstep=lstep_samples,
+              Sigma=Sigma_samples))
+}
+
+```
+
+### Example: Bivariate normal
+
+Following
+
+```{r}
+set.seed(2001)
+mu_true <- c(0, 200)
+Sigma_true <- matrix(c(50,-40,-40,50), 2, 2)
+ld_mnorm <- function(x) dmvnorm(x, mean=mu_true, sigma=Sigma_true, log=TRUE)
+mh.out <- adaptive_RWMH(5000, X0=c(0,0), logdensity=ld_mnorm, 
+                        ESS=ESS_target, b=0.5, n0=30, prior.scale=1)
+```
+
+A two dimensional plot of the
+
+```{r}
+x <- seq(min(mh.out$X[,1]), max(mh.out$X[,1]), length=100)
+y <- seq(min(mh.out$X[,2]), max(mh.out$X[,2]), length=100)
+z <- matrix(0, 100, 100)
+for (i in 1:100) {
+  for (j in 1:100) {
+    z[i,j] <- ld_mnorm(c(x[i], y[j]))
+  }
+}
+contour(x,y,z, col="grey")
+lines(mh.out$X)
+```
+
+This is confirmed by univariate trace plots of the two components of the distribution
+
+```{r}
+library(coda)
+X <- as.mcmc(mh.out$X)
+plot(X, density=FALSE)
+```
+
+```{r}
+batchmean <- function(x, batch_size=100) {
+  N <- length(x)
+  nbatch <- ceiling(N/batch_size)
+  b <- rep(1:nbatch, each=batch_size)[1:N]
+  tapply(x, INDEX=b, FUN=mean)
+}
+plot(batchmean(1:length(mh.out$alpha)), batchmean(mh.out$alpha), xlab="iteration",
+     ylab="acceptance probability")
+abline(h=0.234, lty=2, col="red")
+```
+
+```{r}
+plot(sqrt(mh.out$Sigma[,1,1]), type="l")
+abline(h=sqrt(Sigma_true[1,1]), lty=2, col="red")
+plot(sqrt(mh.out$Sigma[,2,2]), type="l")
+abline(h=sqrt(Sigma_true[2,2]), lty=2, col="red")
+Cor <- apply(mh.out$Sigma, 1, cov2cor)[2,]
+plot(Cor, type="l")
+abline(h=cov2cor(Sigma_true)[1,2], lty=2, col="red")
+```
+
+```{r}
+plot(exp(mh.out$lstep), type="l", log="y", xlab="iteration", ylab="step size")
+```
+
+### Example: Banana Distribution
+
+A challenging example frequently used to test MCMC algorithms is the banana distribution, a family of curved distributions based on a transformation of the multivariate normal. The `ld_banana` function returns the log density of the banana distribution used by Spencer (2022).
+
+```{r}
+ld_banana <- function(x, B=0.1) {
+  -x[1]^2/200 - (x[2] + B*x[1]^2 - 100*B)^2/2
+}
+```
+
+Now run the RWMH algorithm
+
+```{r}
+set.seed(2004)
+mh.out <- adaptive_RWMH(5000, X0=c(0,10), logdensity=ld_banana, 
+                        ESS=ESS_target, a=0.234, b=0.5, n0=30)
+```
+
+A 2-D traceplot shows that the resulting Markov chain is capable of making jumps across the curvature
+
+```{r}
+x <- seq(min(mh.out$X[,1]), max(mh.out$X[,1]), length=100)
+y <- seq(min(mh.out$X[,2]), max(mh.out$X[,2]), length=100)
+z <- matrix(0, 100, 100)
+for (i in 1:100) {
+  for (j in 1:100) {
+    z[i,j] <- ld_banana(c(x[i], y[j]))
+  }
+}
+contour(x,y,z, col="grey")
+lines(mh.out$X)
+```
+
+```{r}
+X <- window(as.mcmc(mh.out$X), start=1001)
+plot(X, density=FALSE)
+```
+
+```{r}
+autocorr.plot(X, lag.max=50)
+```
+
+```{r}
+plot(batchmean(1:length(mh.out$alpha)), batchmean(mh.out$alpha), xlab="iteration",
+     ylab="acceptance probability")
+```
+
+```{r}
+1 - coda::rejectionRate(X)
+```
+
+```{r}
+plot(exp(mh.out$lstep), type="l", log="y", xlab="iteration", ylab="step size")
+```
+
+```{r}
+set.seed(2103)
+mh.out <- adaptive_RWMH(100000, X0=c(0,0), logdensity=ld_banana, 
+                        ESS=ESS_target, a=0.234, b=0.5, n0=30)
+X <- mh.out$X
+Y <- cbind(X[,1]/10, X[,2] + 0.1 * X[,1]^2 - 100 * 0.1)
+Y <- as.mcmc(Y)
+Y <- window(Y, start=1001, thin=100)
+par(mfrow=c(1,2))
+qqnorm(Y[,1]); abline(0, 1, col="red")
+qqnorm(Y[,2]); abline(0, 1, col="red")
+```
+
+We can also formally confirm that we have attained the target distribution  
+
+```{r}
+cor.test(Y[,1], Y[,2])
+ks.test(Y[,1], "pnorm")
+ks.test(Y[,2], "pnorm")
+```

@@ -1,0 +1,183 @@
+---
+title: "Testing streaming weights"
+format: html
+editor: visual
+---
+
+Spencer (2021) considers adaptation of the random walk Metropolis-Hastings algorithm with simultaneous scaling and shaping. Scaling changes the step size while shaping changes the variance matrix of the proposal distribution. The optimal shape matches the variance-covariance matrix of the target distribution.
+
+During adaptation, we may use the history of the Markov chain to estimate the variance. However, we need to do so in a way that does not allow the early samples from the chain to be influential. Spencer (2021) achieves this using a "forgetting function" which removes older observations when calculating the empirical variance matrix. However, in order to do this we need to keep the whole history of the chain.
+
+In JAGS we consider a different approach using a streaming estimator with an adaptive learning rate to estimate the variance matrix. This does not require storing older samples; instead their influence is progressively down-weighted.
+
+Consider the problem of estimating the mean $\mu$ of a sequence of iid random variables $X_1, X_2, \ldots$ The streaming estimator of $\mu$ is
+
+$$
+\widehat{\mu}_t = (1 - \lambda_t) \widehat{\mu}_{t-1} + \lambda_t X_t
+$$
+
+where $\lambda_t$ is the learning rate at iteration $t$. For the usual estimate of the mean, using equal weights for all observations, $\lambda_t = 1/t$.
+
+## Function `solve_lambda`
+
+Suppose we have a function `ESS(t)` which returns the target for the effective sample size at iteration `t`, The effective sample size may be a non-integer. The function `solve_lambda` returns the learning rate to use at iteration `t`.
+
+```{r}
+solve_lambda <- function(ESS, t, positive=TRUE, ...) {
+    S0 <- ESS(t-1, ...)
+    S1 <- ESS(t, ...)
+    delta <- S1 - S0
+    
+    sig <- ifelse(positive, 1, -1)
+    (1 + sig * sqrt(S0*(1-delta)/S1))/(1 + S0)
+}
+```
+
+The learning rate is a solution to a quadratic equation which has two roots. The argument `positive` controls which root is returned. As we will see below, we want the one chosen by `positive=TRUE` so this is the default.
+
+## Function `cal_weights`
+
+For a sample of size $n$, the function `cal_weights` returns a vector of case weights $w^n_1 \ldots w^n_n$ such that
+
+$$
+\widehat{\mu}_n = \sum_{t=1}^N w^n_t X_t
+$$
+
+```{r}
+cal_weights <- function(N, ESS, positive=TRUE, ...) {
+    w <- numeric(N)
+    for (t in 1:N) {
+        lambda <- solve_lambda(ESS, t, positive, ...)
+        w[1:(t-1)] <- (1 - lambda) * w[1:(t-1)]
+        w[t] <- lambda
+        stopifnot(all.equal(sum(w[1:t]), 1))
+        stopifnot(all.equal(1/sum(w[1:t]^2), ESS(t, ...)))
+    }
+    return(w)
+}
+```
+
+By construction the weights sum to 1. In addition the sum of squares of the weights is equal to the reciprocal of the effective sample size. The `cal_weights` function includes built-in checks to ensure these conditions hold for all `t`.
+
+### Sanity check: Equal weights
+
+The function `ESS0` returns the learning rate `1/t` which corresponds to equal weights as described above.
+
+```{r}
+ESS0 <- function(t) return(t)
+```
+
+The code below checks this choice gives uniform case weights
+
+```{r}
+N <- 100
+wpos <- cal_weights(N, ESS0, positive=TRUE)
+all.equal(wpos, rep(1/N, N))
+wneg <- cal_weights(N, ESS0, positive=FALSE)
+all.equal(wpos, rep(1/N, N))
+
+```
+
+In this case the quadratic equation has only one root.
+
+### Forgetting weights
+
+The function `ESS_forgetting` mimics the forgetting behaviour used by Spencer (2021) by adapting the effective sample size at iteration $t$ to be $t_0 + b (t - t_0)$ for $b \in (0,1)$ and $t_0 \geq 1$.
+
+```{r}
+ESS_forgetting <- function(t, b, t0=1) {
+    ifelse(t <= t0, t, t0 + b*(t-t0))
+}
+```
+
+Asymptotically, for large $t$, the effective sample size is $bt + O(1)$
+
+This leads to geometric down-weighting of the earlier samples in favour of more recent samples.
+
+```{r}
+w <- cal_weights(N=100, ESS_forgetting, b=0.5)
+plot(w, ylim=c(0, max(w)), xlab="Iteration t", ylab="case weight")
+```
+
+We can also explore the other solution to the quadratic equations with `positive=FALSE`.
+
+```{r}
+w <- cal_weights(N=100, ESS_forgetting, b=0.5, positive=FALSE)
+plot(w, ylim=c(0, max(w)))
+```
+
+This gives case weights that decrease with `t`. In particular, the first observation has a relatively large case weight and hence will still be highly influential. This is the opposite of what we want in the context of MCMC, especially when the a starting value possibly a long way from the posterior mode.
+
+## Exploring shape parameters
+
+The argument `b` controls how quickly the earlier iterations are down-weighted. For very small values of `b`, previous observations are quickly forgotten. Conversely for `b=`1, all observations have equal weight.
+
+The plot below shows relative case weights for a range of values of $b$. All the relative weights have been standardized so that the weight of the last observation is 1.
+
+```{r}
+N <- 50
+w1 <- cal_weights(N, ESS_forgetting, b=0.25)
+w2 <- cal_weights(N, ESS_forgetting, b=0.5)
+w3 <- cal_weights(N, ESS_forgetting, b=0.75)
+w4 <- cal_weights(N, ESS_forgetting, b=0.90)
+matplot(cbind(w1/w1[N], w2/w2[N], w3/w3[N], w4/w4[N]), pch=1:4, col=1:4, 
+        xlab="Iteration t", ylab="relative case weight")
+legend("topleft", col=1:4, pch=1:4, legend=paste0("b=",c(0.25, 0.5, 0.75, 0.90)))
+```
+
+What is a good choice for `b`? Smaller values of `b` lose statistical efficiency and make the streaming estimates susceptible to short-term fluctuations. A value of `b` in the range 0.5 to 0.7 seems reasonable.
+
+## Exploring the t0 threshold
+
+The argument `t0` controls the iteration at which the algorithm changes from constant weights to forgetting weights. It might be interesting to explore different values of `t0`. Below we compare the default `t0=1` with `t0=10`. The y-axis is on a log scale to show important differences for small `t`.
+
+```{r}
+N <- 100
+w1 <- cal_weights(N, ESS_forgetting, b=0.5)
+w2 <- cal_weights(N, ESS_forgetting, b=0.5, t0=10)
+matplot(cbind(w1, w2), pch=1:2, col=1:2, xlab="Iteration t", 
+        ylab="case weight (log scale)", log="y")
+legend("bottomright", col=1:3, pch=1:3, legend=c("t0=1", "t0=10"))
+```
+
+Using `t0=10` means that the first 10 iterations are retained with case weights up to 2 orders of magnitude larger.
+
+This could be used as a mechanism for incorporating prior information. If we include $t0$ pseudo-observations at the beginning of the sequence then these can serve to regularize the estimator. Note, however, that the pseudo-observations will be forgotten like all the other observations at the start of the sequence.
+
+Let $\widehat{\mu}_0$ be the weighted estimator from the first $t_0$ observations
+
+$$
+\widehat{\mu}_0 = \frac{\sum_{t=1}^{t_0} w^n_t X_t}{\sum_{t=1}^{t_0} w^n_t}
+$$
+
+and let $\widehat{\mu}_1$ be the weighted estimator from the remaining observations
+
+$$
+\widehat{\mu}_1 = \frac{\sum_{i=t_0 + 1}^{n} w^n_i X_t}{\sum_{t=t_0 + 1}^{n} w^n_t}
+$$
+
+Then the full estimator is the weighted combination
+
+$$
+\widehat{\mu} = \widehat{\mu}_0 \left(\sum_{t=1}^{t_0} w^n_t\right) + \widehat{\mu}_1 \left(\sum_{t=t_0 + 1}^{n} w^n_t\right)
+$$
+
+With equal weights $w^n_t = 1/n$ this reduces to
+
+$$
+\widehat{\mu} = \frac{\widehat{\mu}_0 t_0  + \widehat{\mu}_1 (n - t_0)}{n}
+$$
+
+In particular, with $t_0 = 10, n=100$
+
+$$
+\widehat{\mu} = 0.1 \,\widehat{\mu}_0  + 0.9 \, \widehat{\mu}_1
+$$
+
+In contrast, with the forgetting weights and $b=0.5$
+
+$$
+\widehat{\mu} = 0.003 \,\widehat{\mu}_0  + 0.997 \, \widehat{\mu}_1
+$$
+
+Hence the initial 10 observations are heavily downweighted. If we inject prior information into the estimator via pseudo-observations then they will be rapidly down-weighted and forgotten. This may turn out to be a useful feature as it provides some regularization for small samples, but adds robustness to prior-data conflict, with the conflict rapidly resolved in favour of the data.
