@@ -4,10 +4,6 @@ format: html
 editor: visual
 ---
 
-```{r}
-library(mvtnorm)
-```
-
 ### Introduction
 
 This document explains the R prototype code for a fast adaptive random walk Metropolis-Hastings algorithm to be incorporated into JAGS 5.0.0. This work is inspired by Spencer (2021) who in turn built on previous work on adaptive Metropolis-Hastings. Spencer (2021) considers simultaneous shaping and scaling of the proposal distribution. The ideal shape is proportional to the variance-covariance matrix of the target distribution. The ideal step size (for high dimensional target distributions) attains a target acceptance rate of 0.234.
@@ -24,7 +20,7 @@ Here we build on this work with some changes:
 
 -   The lower bound on the step size means that the Markov chain may have an acceptance rate well below the target. We compensate this with a delayed rejection algorithm which attempts progressively smaller step sizes if the previous proposal is rejected. This allows local exploration of the posterior distribution in between the larger jumps that are necessary for good mixing.
 
--   For optimizing the step size by stochastic search, instead of using the Robbins-Munro algorithm, we use the Polyak-Juditsky algorithm, which has larger increments and then averages out the target over the whole history. We sacrifice asymptotic efficiency for improved small sample behaviour and robustness. The Polyak-Juditsky algorithm should allow us to avoid restarting the stochastic search algorithm if we move too far away from the initial value, as suggested by Garthwaite, Fan and Sisson (2016) for the Robbins-Munro algorithm.
+-   For optimizing the step size by stochastic search, instead of using the Robbins-Munro algorithm, we use Ruppert-Polyak averaging, which has larger increments and then averages out the target over the whole history.
 
 ### Functions for learning the posterior mean and variance
 
@@ -54,12 +50,12 @@ solve_lambda <- function(ESS, t, ...) {
     S0 <- ESS(t-1, ...)
     S1 <- ESS(t, ...)
     delta <- S1 - S0
-    
+
     (1 + sqrt(S0*(1-delta)/S1))/(1 + S0)
 }
 ```
 
-The target for ESS at iteration $t$ is $n_0 + 1 + b(t-1)$. The starting value for the estimator is assumed to encode prior information equivalent to $n_0$ pseudo observations. The ESS grows in such a way that it preserves only a fraction $b \in (0,1)$ of the total information in the sample. Combined with the `solve_lambda` function, this produces case weights for the mean and variance estimators that privilege more recent observations and down-weighting older observations close to zero, effectively forgetting them. This is explored in more detail in the document **Testing Streaming Weights**.
+The target for ESS at iteration $t$ is $n_0 + 1 + b(t-1)$. The starting value for the estimator is assumed to encode prior information equivalent to $n_0$ pseudo observations. The ESS grows in such a way that it preserves only a fraction $b \in (0,1)$ of the total information in the sample. Combined with the `solve_lambda` function, this produces case weights for the mean and variance estimators that privilege more recent observations and down-weighting older observations close to zero, effectively forgetting them. This is explored in more detail in the document *Testing Streaming Weights*.
 
 ```{r}
 ESS_target <- function(t, b, n0) {
@@ -71,18 +67,57 @@ ESS_target <- function(t, b, n0) {
 }
 ```
 
-### Delayed rejection
+## Learning the step size with Ruppert-Polyak averaging
+
+Suppose the step size at iteration $t$ is $s_t = \log(\theta_t)$. Given $\theta_t$, and assuming $\Sigma$ is fixed, the acceptance probability of a proposal $\alpha(\theta_n)$ is a random variable. We want to generate a sequence $\{\theta_t\}$  such that $E[\alpha(\theta_t)] \to \alpha_0$ where $\alpha_0$ is the target acceptance probability (typically 0.234).The Robbins-Munro algorithm achieves this this with the following iterative update scheme:
+
+$$
+\theta_{t+1} = \theta_{t} + \delta_n [\alpha(\theta_t) - \alpha_0]
+$$
+
+where $\{\delta_n\}$ is a decreasing sequence such that $\sum_{i=1}^\infty \delta_n = \infty$ and $\sum_{i=1}^\infty \delta_n^2  < \infty$. Typically $\delta_n = \delta/n$ for some suitable starting value $\delta$.
+
+The Robbins-Munro algorithm is asymptotically optimal, but may have poor behaviour in small samples. Here we use a stochastic optimization algorithm with step sizes that diminishes slowly as $\alpha_n = n^{-\beta}$ for $\beta \in (0.5,1)$. Our final estimate of $\theta$ when adaptation stops is the average over all iterations, as suggested by Ruppert (1988) and Polyak and Judistky (1992).
+
+$$
+\widehat{\theta}_t = \sum_{i=1}^t \theta_i
+$$
+
+This is asymptotically efficient and has improved small sample behaviour over Robbins-Munro. Non-asymptotic analysis by Gadat and Panloup (2023) suggests that $\beta = 0.75$ is optimal.
+
+Note that the Ruppert-Polyak average estimate is not available to use until we stop adaption. In JAGS we always stop adaptation at a certain point, but this algorithm is not suitable for continuously adaptive MCMC.
+
+
+### Utility functions for random walk
+
+The Metropolis-Hastings sampler uses random steps with distribution $N_d(0, s^2\Sigma)$ where $\Sigma$ is a $d \times d$ positive definite matrix and $s$ is a scalar step size. We need to be able to generate random steps and also evaluate the probability density of a given step. For computational efficiency, this is done using the Cholesky decomposition $\Sigma = LL^T$. The utility function `rstep` generates a random step and `dstep` returns its probability density. Note that the `dstep` function ignores multiplicative constants that cancel out in the detailed balance calculations.
+
+```{r}
+dstep <- function(x, sigma_chol, s) {
+  y <- solve(sigma_chol, x)
+  ##d <- length(x)
+  logdensity = -crossprod(y)/(2*s*s) ##- d * log(2*pi*s^2)/2 - sum(log(diag(sigma_chol)))
+  return(exp(logdensity))
+}
+
+rstep <- function(sigma_chol, s) {
+  d <- nrow(sigma_chol)
+  s * sigma_chol %*% rnorm(d)
+}
+```
+
+### Delayed rejection algorithm
 
 The Metropolis-Hastings sampler uses a delayed rejection algorithm. If the initial proposal is rejected, a new proposal is attempted with a smaller step size. Keeping the overall transition in detailed balance requires careful accounting for the acceptance probabilities. The reason for this is explained in more detail below.
 
 ```{r}
-pbackward <- function(xlist, logdensity, Sigma, ss, start, end) {
+pbackward <- function(xlist, logdensity, sigma_chol, ss, start, end) {
   stage = start - end
   alpha <- exp(logdensity[end] - logdensity[start])
   if (stage > 1) {
      for (i in 1:(stage-1)) {
-       pf <- pforward(xlist, logdensity, Sigma, ss, end, end+i)
-       pb <- pbackward(xlist, logdensity, Sigma, ss, start, start-i)
+       pf <- pforward(xlist, logdensity, sigma_chol, ss, end, end+i)
+       pb <- pbackward(xlist, logdensity, sigma_chol, ss, start, start-i)
        if (pf == 1 || pb == 1) {
           ## Proposal is invalid because we should have accepted an earlier proposal with probability 1
           return(-1)
@@ -92,35 +127,35 @@ pbackward <- function(xlist, logdensity, Sigma, ss, start, end) {
           return(-1)
        }
 
-       N <- (1 - pf) * dmvnorm(xlist[[end+i]], mean=xlist[[end]], sigma = Sigma * ss[i])
-       D <- (1 - pb) * dmvnorm(xlist[[start-i]], mean=xlist[[start]], sigma = Sigma * ss[i])
+       N <- (1 - pf) * dstep(xlist[[end+i]] - xlist[[end]], sigma_chol, ss[i])
+       D <- (1 - pb) * dstep(xlist[[start-i]] - xlist[[start]], sigma_chol, ss[i])
        alpha <- alpha * N / D
      }
   }
   min(1, alpha)
 }
 
-pforward <- function(xlist, logdensity, Sigma, ss, start, end) {
+pforward <- function(xlist, logdensity, sigma_chol, ss, start, end) {
   stage = end - start
   alpha <- exp(logdensity[end] - logdensity[start])
   if (stage > 1) {
      for (i in 1:(stage-1)) {
-       pb <- pbackward(xlist, logdensity, Sigma, ss, end, end-i)
-       pf <- pforward(xlist, logdensity, Sigma, ss, start, start+i)
+       pb <- pbackward(xlist, logdensity, sigma_chol, ss, end, end-i)
+       pf <- pforward(xlist, logdensity, sigma_chol, ss, start, start+i)
        if (pf == 1 || pb == 1 || pf == -1 || pb == -1) {
           ## Proposal is invalid because we should have accepted an earlier proposal with probability 1
           return(-1)
        }
-       N <- (1 - pb) * dmvnorm(xlist[[end-i]], mean=xlist[[end]], sigma = Sigma * ss[i])
-       D <- (1 - pf) * dmvnorm(xlist[[start+i]], mean=xlist[[start]], sigma = Sigma * ss[i])
+       N <- (1 - pb) * dstep(xlist[[end-i]] - xlist[[end]], sigma_chol, ss[i])
+       D <- (1 - pf) * dstep(xlist[[start+i]] - xlist[[start]], sigma_chol, ss[i])
        alpha <- alpha * N / D
      }
   }
   min(1, alpha)
 }
 
-delayed_rejection <- function(xlist, logdensity, Sigma, ss) {
-  alpha <- pforward(xlist, logdensity, Sigma, ss, 1, length(xlist))
+delayed_rejection <- function(xlist, logdensity, sigma_chol, ss) {
+  alpha <- pforward(xlist, logdensity, sigma_chol, ss, 1, length(xlist))
   max(0, alpha)
 }
 ```
@@ -128,12 +163,17 @@ delayed_rejection <- function(xlist, logdensity, Sigma, ss) {
 ### Adaptive random walk Metropolis-Hastings
 
 ```{r}
-adaptive_RWMH <- function(N, X0, a=0.234, logdensity, ESS=ESS_target, 
+adaptive_RWMH <- function(N, Nadapt, X0, a=0.234, logdensity, ESS=ESS_target, 
                           lstep_min=0, prior.scale=1, ...) {
 
+  if (missing(Nadapt)) {
+    Nadapt <- N + 1
+  }
+  adapt <- TRUE
+  
   d <- length(X0)
-  c <- 2.38^2/d
-  lstep <- theta <- 0
+  c <- 2.38/sqrt(d)
+  lstep <- lstep.bar <- 0
   nstart <- 5/(a*(1-a))
   A <- - qnorm(a/2)
   delta <- (1 - 1/d) * ( sqrt(2*pi)*exp(A^2/2)/(2*A)) + 1/(d*a*(1-a))
@@ -145,19 +185,20 @@ adaptive_RWMH <- function(N, X0, a=0.234, logdensity, ESS=ESS_target,
   Sigma_samples <- array(0, dim=c(N,d,d))
   ## Initialize chain
   X <- X0
-  Sigma_cur <- diag(1, d) * prior.scale 
+  Sigma_cur <- diag(prior.scale, d) 
+  Sigma_chol <- diag(sqrt(prior.scale), d)
   mu_cur <- rep(0, d)
-  dlseq <- c(1, 0.5, 0.2, 0.1)
+  dlseq <- c(1, 0.5, 0.25, 0.125)
   for (t in 1:N) {
     xlist <- list(X)
     ldvec <- logdensity(X)
     ss <- c*exp(lstep)*dlseq
     for (k in seq_along(dlseq)) {
         ## Delayed rejection loop
-        Y = rmvnorm(1, X, ss[k]*Sigma_cur)[1,]
+        Y = X + rstep(Sigma_chol, ss[k])
         xlist[[k+1]] = Y
         ldvec[k+1] <- logdensity(Y)
-        alpha = delayed_rejection(xlist, ldvec, Sigma_cur, ss)
+        alpha = delayed_rejection(xlist, ldvec, Sigma_chol, ss)
         if (k==1) {
            ## Tune the step size to the first proposal 
            alpha.bar <- alpha
@@ -167,19 +208,30 @@ adaptive_RWMH <- function(N, X0, a=0.234, logdensity, ESS=ESS_target,
           break # Stop delayed rejection
         }
     }
-    ## Reshape proposal distribution
-    lambda <- solve_lambda(ESS, t=t, ...)
-    update <- update_proposal(X, mu_cur, Sigma_cur, lambda)
-    mu_cur <- update$mu
-    Sigma_cur <- update$Sigma
+    
+    if (adapt) {
+      ## Reshape proposal distribution
+      lambda <- solve_lambda(ESS, t=t, ...)
+      update <- update_proposal(X, mu_cur, Sigma_cur, lambda)
+      mu_cur <- update$mu
+      Sigma_cur <- update$Sigma
+      Sigma_chol <- t(chol(Sigma_cur))
 
-    ## Rescale step size
-    theta <- max(lstep_min, theta + delta*(alpha.bar - a)/sqrt(nstart + t))
-    lstep <- lstep + (theta - lstep)/(nstart + t)
+      ## Rescale step size
+      lstep <- max(lstep_min, lstep + delta*(alpha.bar - a)*exp(-0.75*log(nstart + t)))
+      lstep.bar <- lstep.bar + (lstep - lstep.bar)/t
+      
+      if (t == Nadapt) {
+        ## Stop adaptation
+        adapt <- FALSE
+        lstep <- lstep.bar
+      }
+    }
+    
     ## Monitor current values
     X_samples[t,] <- X
     alpha_samples[t] <- alpha.bar
-    lstep_samples[t] <- lstep
+    lstep_samples[t] <- lstep.bar
     Sigma_samples[t,,] <- Sigma_cur
   }
   return(list(X=X_samples, alpha=alpha_samples, lstep=lstep_samples,
@@ -188,20 +240,21 @@ adaptive_RWMH <- function(N, X0, a=0.234, logdensity, ESS=ESS_target,
 
 ```
 
-### Example: Bivariate normal
+### Example 1: Bivariate normal
 
-Following
+Following Spencer (2021) we consider a bivariate normal distribution with negative correlation where the starting point is very far from the mode of the target distribution. In addition, the prior variance-covariance matrix is misspecified.
 
 ```{r}
 set.seed(2001)
 mu_true <- c(0, 200)
 Sigma_true <- matrix(c(50,-40,-40,50), 2, 2)
-ld_mnorm <- function(x) dmvnorm(x, mean=mu_true, sigma=Sigma_true, log=TRUE)
-mh.out <- adaptive_RWMH(5000, X0=c(0,0), logdensity=ld_mnorm, 
+Omega_true <- solve(Sigma_true)
+ld_mnorm <- function(x) { -t(x - mu_true) %*% Omega_true %*% (x - mu_true)/2}
+mh.out <- adaptive_RWMH(10000, X0=c(0,0), logdensity=ld_mnorm, 
                         ESS=ESS_target, b=0.5, n0=30, prior.scale=1)
 ```
 
-A two dimensional plot of the
+A two dimensional plot of the trajectory shows that the sampler finds the area of high density and then explores it, reproducing the result in Spencer (2021).
 
 ```{r}
 x <- seq(min(mh.out$X[,1]), max(mh.out$X[,1]), length=100)
@@ -224,6 +277,8 @@ X <- as.mcmc(mh.out$X)
 plot(X, density=FALSE)
 ```
 
+Monitoring the acceptance rate by taking the batch mean every 100 iterations shows that it converges to the target of 0.234.
+
 ```{r}
 batchmean <- function(x, batch_size=100) {
   N <- length(x)
@@ -236,23 +291,84 @@ plot(batchmean(1:length(mh.out$alpha)), batchmean(mh.out$alpha), xlab="iteration
 abline(h=0.234, lty=2, col="red")
 ```
 
+We can also see how the estimate of the variance matrix converges to the true value by monitoring the marginal standard deviations and correlation. After the initial transient, the true variances and correlation are estimated well within 2000 iterations.
+
 ```{r}
-plot(sqrt(mh.out$Sigma[,1,1]), type="l")
+par(mfrow=c(1,3), mar=c(5,2,2,0)+0.1)
+plot(sqrt(mh.out$Sigma[,1,1]), type="l", ylab="", main=expression(sigma[1]))
 abline(h=sqrt(Sigma_true[1,1]), lty=2, col="red")
-plot(sqrt(mh.out$Sigma[,2,2]), type="l")
+plot(sqrt(mh.out$Sigma[,2,2]), type="l", ylab="", main=expression(sigma[2]))
 abline(h=sqrt(Sigma_true[2,2]), lty=2, col="red")
 Cor <- apply(mh.out$Sigma, 1, cov2cor)[2,]
-plot(Cor, type="l")
+plot(Cor, type="l", ylab="", main=expression(rho), ylim=c(-1,1))
 abline(h=cov2cor(Sigma_true)[1,2], lty=2, col="red")
 ```
+
+Finally we can see how the step size changes
 
 ```{r}
 plot(exp(mh.out$lstep), type="l", log="y", xlab="iteration", ylab="step size")
 ```
 
-### Example: Banana Distribution
+A collection of runs from over-dispersed starting values shows convergence of the step size takes a long time.
 
-A challenging example frequently used to test MCMC algorithms is the banana distribution, a family of curved distributions based on a transformation of the multivariate normal. The `ld_banana` function returns the log density of the banana distribution used by Spencer (2022).
+```{r}
+nrep <- 50
+niter <- 50000
+stepmat <- matrix(0, nrow=niter, ncol=nrep)
+L <- t(chol(Sigma_true))
+for (i in 1:nrep) {
+  X0 <- mu_true + rstep(L, 10)
+  mh.out <- adaptive_RWMH(niter, X0=X0, logdensity=ld_mnorm, 
+                          ESS=ESS_target, b=0.5, n0=30, prior.scale=1)
+  stepmat[,i] <- mh.out$lstep
+}
+matplot(exp(stepmat), type="l", lty=1, col=rgb(0.2, 0.2, 0.2, 0.3), ylab="step size", log="y")
+```
+
+### Stopping adaptation and checking efficiency
+
+To summarize adaptation for bivariate normal, the variance-covariance matrix is estimated quite well after around 2000 iterations. The acceptance probability becomes stable around the same time. But the estimate of the step size takes much longer to stabilize.
+
+Does it matter if we stop adaptation early? Results below suggest it is not important for efficient sampling.
+
+```{r}
+mh.out1 <- adaptive_RWMH(11000, 1000, X0=c(0, 0), logdensity=ld_mnorm, 
+                        ESS=ESS_target, b=0.5, n0=30, prior.scale=1)
+mh.out2 <- adaptive_RWMH(20000, 10000, X0=c(0, 0), logdensity=ld_mnorm, 
+                        ESS=ESS_target, b=0.5, n0=30, prior.scale=1)
+X1 <- window(as.mcmc(mh.out1$X), start=1001)
+X2 <- window(as.mcmc(mh.out2$X), start=10001)
+effectiveSize(X1)
+effectiveSize(X2)
+```
+
+# Example 2: Multivariate normal
+
+Theory tells us that the optimal stepsize is 1 for high dimensional multivariate normal when the variance matrix is known. To test that the algorithm respects this theoretical result, we consider
+multivariate normal distributions with increasing dimension, and observe the estimated optimal
+step size after 10000 iterations. We use a prior on the variance matrix with very high weight (n0=100000) and use normal weighting of the samples (b=1) so the variance estimate is dominated by the prior.  A plot of optimal step size against dimension shows the expected tendency towards 1. Note that to avoid biasing this comparison we remove the minimum step size with `lstep_min=-Inf`.
+
+
+```{r}
+set.seed(2001)
+dmax <- 15
+ld_mnorm2 <- function(x) { - sum(x^2)/2}
+lstep.hat <- numeric(dmax)
+for (d in 1:dmax) {
+  mh.out <- adaptive_RWMH(10000, X0=rnorm(d), logdensity=ld_mnorm2, 
+                          ESS=ESS_target, b=1, n0=100000,
+                          prior.scale=1, lstep_min=-Inf)
+  lstep.hat[d] <- tail(mh.out$lstep, 1)
+}
+plot(exp(lstep.hat), ylab="step size", ylim=c(1, exp(max(lstep.hat))))
+abline(h=1)
+```
+
+
+### Example 3: Banana Distribution
+
+A challenging example frequently used to test MCMC algorithms is the banana distribution, a family of curved distributions based on a transformation of the multivariate normal. The `ld_banana` function returns the log density of the banana distribution used by Spencer (2021).
 
 ```{r}
 ld_banana <- function(x, B=0.1) {
@@ -260,19 +376,20 @@ ld_banana <- function(x, B=0.1) {
 }
 ```
 
-Now run the RWMH algorithm
+Now run the RWMH algorithm starting from the posterior mode.
 
 ```{r}
-set.seed(2004)
-mh.out <- adaptive_RWMH(5000, X0=c(0,10), logdensity=ld_banana, 
+##set.seed(2004)
+mh.out <- adaptive_RWMH(20000, 10000, X0=c(0,10), logdensity=ld_banana, 
                         ESS=ESS_target, a=0.234, b=0.5, n0=30)
+X <- mh.out$X
 ```
 
-A 2-D traceplot shows that the resulting Markov chain is capable of making jumps across the curvature
+A 2-D traceplot shows that the resulting Markov chain is capable of making large jumps, including jumps across the curved distribution.
 
 ```{r}
-x <- seq(min(mh.out$X[,1]), max(mh.out$X[,1]), length=100)
-y <- seq(min(mh.out$X[,2]), max(mh.out$X[,2]), length=100)
+x <- seq(min(X[,1]), max(X[,1]), length=100)
+y <- seq(min(X[,2]), max(X[,2]), length=100)
 z <- matrix(0, 100, 100)
 for (i in 1:100) {
   for (j in 1:100) {
@@ -280,34 +397,48 @@ for (i in 1:100) {
   }
 }
 contour(x,y,z, col="grey")
-lines(mh.out$X)
+lines(X)
 ```
 
+Trace plots show high autocorrelation, as may be expected since this is a challenging target distribution.
+
 ```{r}
-X <- window(as.mcmc(mh.out$X), start=1001)
+X <- window(as.mcmc(X), start=10001)
 plot(X, density=FALSE)
 ```
+
+This is confirmed by an autocorrelation plot.
 
 ```{r}
 autocorr.plot(X, lag.max=50)
 ```
+
+For this target distribution, the lower bound on the step size is in effect. After the initial transient smoothed step size decreases asymptotically to the lower bound of 1.
+
+```{r}
+plot(exp(mh.out$lstep), type="l", log="y", xlab="iteration", ylab="step size")
+```
+
+Due to the lower bound on the step size, the acceptance rate for the first proposal in each iteration does not attain the target value of 0.234.
 
 ```{r}
 plot(batchmean(1:length(mh.out$alpha)), batchmean(mh.out$alpha), xlab="iteration",
      ylab="acceptance probability")
 ```
 
+However, due to the delayed rejection algorithm, the actual acceptance rate is higher.
+
 ```{r}
 1 - coda::rejectionRate(X)
 ```
 
-```{r}
-plot(exp(mh.out$lstep), type="l", log="y", xlab="iteration", ylab="step size")
-```
+##### Checking convergence to target distribution
+
+The banana distribution is a transformation of the multivariate normal distribution. By transforming the samples back to to normal coordinates we can check convergence with QQ plots. These are highly sensitive to autocorrelation so we need to do a very long run and then take a large thinning interval to obtain approximately independent samples.
 
 ```{r}
-set.seed(2103)
-mh.out <- adaptive_RWMH(100000, X0=c(0,0), logdensity=ld_banana, 
+set.seed(2104)
+mh.out <- adaptive_RWMH(100000, X0=c(0,10), logdensity=ld_banana, 
                         ESS=ESS_target, a=0.234, b=0.5, n0=30)
 X <- mh.out$X
 Y <- cbind(X[,1]/10, X[,2] + 0.1 * X[,1]^2 - 100 * 0.1)
@@ -318,10 +449,10 @@ qqnorm(Y[,1]); abline(0, 1, col="red")
 qqnorm(Y[,2]); abline(0, 1, col="red")
 ```
 
-We can also formally confirm that we have attained the target distribution  
+We can also formally confirm that we have attained the target distribution by checking the correlation with `cor.test` and the marginal normal distributions with `ks.test`.
 
 ```{r}
 cor.test(Y[,1], Y[,2])
-ks.test(Y[,1], "pnorm")
+ks.test(Y[,1], "pnorm", exact=FALSE)
 ks.test(Y[,2], "pnorm")
 ```

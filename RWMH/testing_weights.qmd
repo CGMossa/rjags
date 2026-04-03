@@ -33,7 +33,13 @@ solve_lambda <- function(ESS, t, positive=TRUE, ...) {
 }
 ```
 
-The learning rate is a solution to a quadratic equation which has two roots. The argument `positive` controls which root is returned. As we will see below, we want the one chosen by `positive=TRUE` so this is the default.
+The learning rate is a solution to a quadratic equation
+
+$$
+\frac{1}{ESS(t)} = \frac{(1 - \lambda_t)^2}{ESS(t-1)} + \lambda_t^2
+$$
+
+which has two roots. The argument `positive` controls which root is returned. As we will see below, we want the one chosen by `positive=TRUE` so this is the default.
 
 ## Function `cal_weights`
 
@@ -180,4 +186,4 @@ $$
 \widehat{\mu} = 0.003 \,\widehat{\mu}_0  + 0.997 \, \widehat{\mu}_1
 $$
 
-Hence the initial 10 observations are heavily downweighted. If we inject prior information into the estimator via pseudo-observations then they will be rapidly down-weighted and forgotten. This may turn out to be a useful feature as it provides some regularization for small samples, but adds robustness to prior-data conflict, with the conflict rapidly resolved in favour of the data.
+Hence the initial 10 observations are heavily down-weighted. If we inject prior information into the estimator via pseudo-observations then they will be rapidly down-weighted and forgotten. This may turn out to be a useful feature as it provides some regularization for small samples, but adds robustness to prior-data conflict, with the conflict rapidly resolved in favour of the data.
