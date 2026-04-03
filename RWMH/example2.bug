@@ -1,0 +1,22 @@
+data {
+
+    Omega_prior[1,1] <- 1.0E-6
+    Omega_prior[1,2] <- 0
+    Omega_prior[2,1] <- 0
+    Omega_prior[2,2] <- 1.0E-6
+
+    B <- 0.1
+}
+model {
+
+    X ~ dmnorm(rep(0, 2), Omega_prior)
+
+    ## Log likelihood of banana distribution
+    Y ~ dloglik(ll)
+    ll <-  -(X[1]*X[1])/200 - (X[2] + B*(X[1]*X[1]) - 100*B)^2/2
+
+    ## Transform back to standard normal distribution
+    Z[1] <- X[1]/10
+    Z[2] <- X[2] + B*(X[1]*X[1]) - 100*B
+}
+               

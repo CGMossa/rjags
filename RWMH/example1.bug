@@ -1,0 +1,23 @@
+data {
+
+    Omega_prior[1,1] <- 1.0E-6
+    Omega_prior[1,2] <- 0
+    Omega_prior[2,1] <- 0
+    Omega_prior[2,2] <- 1.0E-6
+
+    mu_true <- c(0, 200)
+
+    Sigma_true[1,1] <- 50
+    Sigma_true[1,2] <- -40
+    Sigma_true[2,1] <- -40
+    Sigma_true[2,2] <- 50
+
+}
+model {
+
+    X ~ dmnorm(rep(0, 2), Omega_prior)
+    Y ~ dloglik(ll)
+    ll <- logdensity.mnorm(X, mu_true, inverse.chol(Sigma_true))
+
+}
+               
