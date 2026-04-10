@@ -69,7 +69,7 @@ ESS_target <- function(t, b, n0) {
 
 ## Learning the step size with Ruppert-Polyak averaging
 
-Suppose the step size at iteration $t$ is $s_t = \log(\theta_t)$. Given $\theta_t$, and assuming $\Sigma$ is fixed, the acceptance probability of a proposal $\alpha(\theta_n)$ is a random variable. We want to generate a sequence $\{\theta_t\}$  such that $E[\alpha(\theta_t)] \to \alpha_0$ where $\alpha_0$ is the target acceptance probability (typically 0.234).The Robbins-Munro algorithm achieves this this with the following iterative update scheme:
+Suppose the step size at iteration $t$ is $s_t = \log(\theta_t)$. Given $\theta_t$, and assuming $\Sigma$ is fixed, the acceptance probability of a proposal $\alpha(\theta_n)$ is a random variable. We want to generate a sequence $\{\theta_t\}$ such that $E[\alpha(\theta_t)] \to \alpha_0$ where $\alpha_0$ is the target acceptance probability (typically 0.234).The Robbins-Munro algorithm achieves this this with the following iterative update scheme:
 
 $$
 \theta_{t+1} = \theta_{t} + \delta_n [\alpha(\theta_t) - \alpha_0]
@@ -80,13 +80,14 @@ where $\{\delta_n\}$ is a decreasing sequence such that $\sum_{i=1}^\infty \delt
 The Robbins-Munro algorithm is asymptotically optimal, but may have poor behaviour in small samples. Here we use a stochastic optimization algorithm with step sizes that diminishes slowly as $\alpha_n = n^{-\beta}$ for $\beta \in (0.5,1)$. Our final estimate of $\theta$ when adaptation stops is the average over all iterations, as suggested by Ruppert (1988) and Polyak and Judistky (1992).
 
 $$
-\widehat{\theta}_t = \sum_{i=1}^t \theta_i
+\widehat{\theta}_t = \frac{1}{t} \sum_{i=1}^t \theta_i
 $$
 
-This is asymptotically efficient and has improved small sample behaviour over Robbins-Munro. Non-asymptotic analysis by Gadat and Panloup (2023) suggests that $\beta = 0.75$ is optimal.
+This is asymptotically efficient and has improved small sample behaviour over Robbins-Munro. A non-asymptotic bound on the mean square error by Gadat and Panloup (2023) suggests that $\beta = 0.75$ is optimal.
 
 Note that the Ruppert-Polyak average estimate is not available to use until we stop adaption. In JAGS we always stop adaptation at a certain point, but this algorithm is not suitable for continuously adaptive MCMC.
 
+Since there is an initial transient in $\theta_i$, we can try using forgetting weights when calculating $\widehat{\theta}_t$ instead of taking the average over the whole path. This may help to minimize the influence of the first iterations. There is no theory to justify this but it seems plausibly useful in reducing bias. Since $\widehat{\theta}_t$ has high variance even in large samples, it is important to retain more of the effective sample size by choosing a higher value of the parameter $b$. Informal empirical investigations suggest a value of $b=0.8$ has a good bias/variance trade-off.
 
 ### Utility functions for random walk
 
@@ -219,7 +220,7 @@ adaptive_RWMH <- function(N, Nadapt, X0, a=0.234, logdensity, ESS=ESS_target,
 
       ## Rescale step size
       lstep <- max(lstep_min, lstep + delta*(alpha.bar - a)*exp(-0.75*log(nstart + t)))
-      lstep.bar <- lstep.bar + (lstep - lstep.bar)/t
+      lstep.bar <- lstep.bar + solve_lambda(ESS, t, b=0.8, n0=nstart) *(lstep - lstep.bar)
       
       if (t == Nadapt) {
         ## Stop adaptation
@@ -324,13 +325,14 @@ for (i in 1:nrep) {
   stepmat[,i] <- mh.out$lstep
 }
 matplot(exp(stepmat), type="l", lty=1, col=rgb(0.2, 0.2, 0.2, 0.3), ylab="step size", log="y")
+
 ```
 
 ### Stopping adaptation and checking efficiency
 
-To summarize adaptation for bivariate normal, the variance-covariance matrix is estimated quite well after around 2000 iterations. The acceptance probability becomes stable around the same time. But the estimate of the step size takes much longer to stabilize.
+To summarize adaptation for bivariate normal, the variance-covariance matrix is estimated quite well after around 2000 iterations. The acceptance probability becomes stable around the same time. But the estimate of the step size takes longer to stabilize.
 
-Does it matter if we stop adaptation early? Results below suggest it is not important for efficient sampling.
+Does it matter if we stop adaptation early? Results below suggest it is not important for efficient sampling. Both runs below generate 10000 iterations, but the first version has a shorter adaptation phase (1000) than the second version (10000). The effective sample size is similar.
 
 ```{r}
 mh.out1 <- adaptive_RWMH(11000, 1000, X0=c(0, 0), logdensity=ld_mnorm, 
@@ -345,10 +347,7 @@ effectiveSize(X2)
 
 # Example 2: Multivariate normal
 
-Theory tells us that the optimal stepsize is 1 for high dimensional multivariate normal when the variance matrix is known. To test that the algorithm respects this theoretical result, we consider
-multivariate normal distributions with increasing dimension, and observe the estimated optimal
-step size after 10000 iterations. We use a prior on the variance matrix with very high weight (n0=100000) and use normal weighting of the samples (b=1) so the variance estimate is dominated by the prior.  A plot of optimal step size against dimension shows the expected tendency towards 1. Note that to avoid biasing this comparison we remove the minimum step size with `lstep_min=-Inf`.
-
+Theory tells us that the optimal stepsize is 1 for high dimensional multivariate normal when the variance matrix is known. To test that the algorithm respects this theoretical result, we consider multivariate normal distributions with increasing dimension, and observe the estimated optimal step size after 10000 iterations. We use a prior on the variance matrix with very high weight (n0=100000) and use normal weighting of the samples (b=1) so the variance estimate is dominated by the prior. A plot of optimal step size against dimension shows the expected tendency towards 1. Note that to avoid biasing this comparison we remove the minimum step size with `lstep_min=-Inf`.
 
 ```{r}
 set.seed(2001)
@@ -363,8 +362,8 @@ for (d in 1:dmax) {
 }
 plot(exp(lstep.hat), ylab="step size", ylim=c(1, exp(max(lstep.hat))))
 abline(h=1)
-```
 
+```
 
 ### Example 3: Banana Distribution
 
