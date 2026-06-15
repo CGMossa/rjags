@@ -3,6 +3,9 @@
 
 library(rjags)
 
+## For JAGS-5.0.0-beta2 and above EllipticalSlice takes precedence
+set.factory("bugs::EllipticalSlice", FALSE, type="sampler")
+
 jags.seed(0304)
 m <- jags.model("example2.bug",
                 data=list(Y=1),
@@ -11,6 +14,7 @@ m <- jags.model("example2.bug",
                 n.adapt=10000)
 list.samplers(m)
 
+update(m, 10000)
 s <- jags.samples(m, c("X", "Z"),  n.iter=10000)
 
 plot.default(s$X[1,,], s$X[2,,], type="l")
