@@ -10,17 +10,17 @@ This document explains the R prototype code for a fast adaptive random walk Metr
 
 The important innovations of Spencer (2021) are:
 
--   Use of an adaptive variance estimate that progressively discards early samples from the Markov chain. This is useful because the chain may start at a point very far away from the main support of the target distribution. The use of a "forgetting function" to discard the earlier observations allows the influence of an initial transient in the Markov chain to be rapidly removed, leading to faster adaptation.
+- Use of an adaptive variance estimate that progressively discards early samples from the Markov chain. This is useful because the chain may start at a point very far away from the main support of the target distribution. The use of a "forgetting function" to discard the earlier observations allows the influence of an initial transient in the Markov chain to be rapidly removed, leading to faster adaptation.
 
--   When the shaping and scaling targets are in conflict we need to decide which one takes priority. Spencer (2021) demonstrates empirically that allowing the step size to shrink too far in an attempt to attain the target acceptance rate can lead to sub-optimal performance in terms of other measures such as effective sample size and expected squared jump distance. He recommends a lower bound on the step size.
+- When the shaping and scaling targets are in conflict we need to decide which one takes priority. Spencer (2021) demonstrates empirically that allowing the step size to shrink too far in an attempt to attain the target acceptance rate can lead to sub-optimal performance in terms of other measures such as effective sample size and expected squared jump distance. He recommends a lower bound on the step size.
 
 Here we build on this work with some changes:
 
--   The adaptive variance estimator used by Spencer (2021) requires the entire history of the Markov chain. Here we use a streaming stochastic approximation algorithm. The learning rate of the stochastic approximation is designed to progressively down-weight early observations so that their influence is effectively removed. Details of this procedure outlined in the documents "Testing streaming weights" and "Online variance estimator".
+- The adaptive variance estimator used by Spencer (2021) requires the entire history of the Markov chain. Here we use a streaming stochastic approximation algorithm. The learning rate of the stochastic approximation is designed to progressively down-weight early observations so that their influence is effectively removed. Details of this procedure outlined in the documents "Testing streaming weights" and "Online variance estimator".
 
--   The lower bound on the step size means that the Markov chain may have an acceptance rate well below the target. We compensate this with a delayed rejection algorithm which attempts progressively smaller step sizes if the previous proposal is rejected. This allows local exploration of the posterior distribution in between the larger jumps that are necessary for good mixing.
+- The lower bound on the step size means that the Markov chain may have an acceptance rate well below the target. We compensate this with a delayed rejection algorithm which attempts progressively smaller step sizes if the previous proposal is rejected. This allows local exploration of the posterior distribution in between the larger jumps that are necessary for good mixing.
 
--   For optimizing the step size by stochastic search, instead of using the Robbins-Munro algorithm, we use Ruppert-Polyak averaging, which has larger increments and then averages out the target over the whole history.
+- For optimizing the step size by stochastic search, instead of using the Robbins-Munro algorithm, we use Ruppert-Polyak averaging, which has larger increments and then averages out the target over the whole history.
 
 ### Functions for learning the posterior mean and variance
 
@@ -71,17 +71,13 @@ ESS_target <- function(t, b, n0) {
 
 Suppose the step size at iteration $t$ is $s_t = \log(\theta_t)$. Given $\theta_t$, and assuming $\Sigma$ is fixed, the acceptance probability of a proposal $\alpha(\theta_n)$ is a random variable. We want to generate a sequence $\{\theta_t\}$ such that $E[\alpha(\theta_t)] \to \alpha_0$ where $\alpha_0$ is the target acceptance probability (typically 0.234).The Robbins-Munro algorithm achieves this this with the following iterative update scheme:
 
-$$
-\theta_{t+1} = \theta_{t} + \delta_n [\alpha(\theta_t) - \alpha_0]
-$$
+$$\theta_{t+1} = \theta_{t} + \delta_n [\alpha(\theta_t) - \alpha_0]$$
 
 where $\{\delta_n\}$ is a decreasing sequence such that $\sum_{i=1}^\infty \delta_n = \infty$ and $\sum_{i=1}^\infty \delta_n^2  < \infty$. Typically $\delta_n = \delta/n$ for some suitable starting value $\delta$.
 
 The Robbins-Munro algorithm is asymptotically optimal, but may have poor behaviour in small samples. Here we use a stochastic optimization algorithm with step sizes that diminishes slowly as $\alpha_n = n^{-\beta}$ for $\beta \in (0.5,1)$. Our final estimate of $\theta$ when adaptation stops is the average over all iterations, as suggested by Ruppert (1988) and Polyak and Judistky (1992).
 
-$$
-\widehat{\theta}_t = \frac{1}{t} \sum_{i=1}^t \theta_i
-$$
+$$\widehat{\theta}_t = \frac{1}{t} \sum_{i=1}^t \theta_i$$
 
 This is asymptotically efficient and has improved small sample behaviour over Robbins-Munro. A non-asymptotic bound on the mean square error by Gadat and Panloup (2023) suggests that $\beta = 0.75$ is optimal.
 
@@ -119,15 +115,11 @@ pbackward <- function(xlist, logdensity, sigma_chol, ss, start, end) {
      for (i in 1:(stage-1)) {
        pf <- pforward(xlist, logdensity, sigma_chol, ss, end, end+i)
        pb <- pbackward(xlist, logdensity, sigma_chol, ss, start, start-i)
-       if (pf == 1 || pb == 1) {
-          ## Proposal is invalid because we should have accepted an earlier proposal with probability 1
-          return(-1)
+       if (pb == 1) {
+          ## Proposal is invalid because we should have accepted an earlier proposal
+          ## with probability 1
+          return(0)
        }
-       if (pf == -1 || pb == -1) {
-          ## Same as above, but the error occurred in a recursive call to pforward or pbackward
-          return(-1)
-       }
-
        N <- (1 - pf) * dstep(xlist[[end+i]] - xlist[[end]], sigma_chol, ss[i])
        D <- (1 - pb) * dstep(xlist[[start-i]] - xlist[[start]], sigma_chol, ss[i])
        alpha <- alpha * N / D
@@ -143,9 +135,8 @@ pforward <- function(xlist, logdensity, sigma_chol, ss, start, end) {
      for (i in 1:(stage-1)) {
        pb <- pbackward(xlist, logdensity, sigma_chol, ss, end, end-i)
        pf <- pforward(xlist, logdensity, sigma_chol, ss, start, start+i)
-       if (pf == 1 || pb == 1 || pf == -1 || pb == -1) {
-          ## Proposal is invalid because we should have accepted an earlier proposal with probability 1
-          return(-1)
+       if (pf == 1) {
+         return(0) #Invalid proposal
        }
        N <- (1 - pb) * dstep(xlist[[end-i]] - xlist[[end]], sigma_chol, ss[i])
        D <- (1 - pf) * dstep(xlist[[start+i]] - xlist[[start]], sigma_chol, ss[i])
@@ -156,8 +147,7 @@ pforward <- function(xlist, logdensity, sigma_chol, ss, start, end) {
 }
 
 delayed_rejection <- function(xlist, logdensity, sigma_chol, ss) {
-  alpha <- pforward(xlist, logdensity, sigma_chol, ss, 1, length(xlist))
-  max(0, alpha)
+  pforward(xlist, logdensity, sigma_chol, ss, 1, length(xlist))
 }
 ```
 
@@ -184,6 +174,7 @@ adaptive_RWMH <- function(N, Nadapt, X0, a=0.234, logdensity, ESS=ESS_target,
   alpha_samples <- numeric(N)
   lstep_samples <- numeric(N)
   Sigma_samples <- array(0, dim=c(N,d,d))
+  nprop_samples <- numeric(N)
   ## Initialize chain
   X <- X0
   Sigma_cur <- diag(prior.scale, d) 
@@ -194,10 +185,11 @@ adaptive_RWMH <- function(N, Nadapt, X0, a=0.234, logdensity, ESS=ESS_target,
     xlist <- list(X)
     ldvec <- logdensity(X)
     ss <- c*exp(lstep)*dlseq
+    nprop <- NA
     for (k in seq_along(dlseq)) {
         ## Delayed rejection loop
-        Y = X + rstep(Sigma_chol, ss[k])
-        xlist[[k+1]] = Y
+        Y <- X + rstep(Sigma_chol, ss[k])
+        xlist[[k+1]] <- Y
         ldvec[k+1] <- logdensity(Y)
         alpha = delayed_rejection(xlist, ldvec, Sigma_chol, ss)
         if (k==1) {
@@ -205,7 +197,8 @@ adaptive_RWMH <- function(N, Nadapt, X0, a=0.234, logdensity, ESS=ESS_target,
            alpha.bar <- alpha
         }
         if (runif(1) <= alpha) {
-          X = Y # Accept proposal
+          X <- Y # Accept proposal
+          nprop <- k
           break # Stop delayed rejection
         }
     }
@@ -234,9 +227,10 @@ adaptive_RWMH <- function(N, Nadapt, X0, a=0.234, logdensity, ESS=ESS_target,
     alpha_samples[t] <- alpha.bar
     lstep_samples[t] <- lstep.bar
     Sigma_samples[t,,] <- Sigma_cur
+    nprop_samples[t] <- nprop
   }
   return(list(X=X_samples, alpha=alpha_samples, lstep=lstep_samples,
-              Sigma=Sigma_samples))
+              Sigma=Sigma_samples, nprop=nprop_samples))
 }
 
 ```
@@ -246,7 +240,7 @@ adaptive_RWMH <- function(N, Nadapt, X0, a=0.234, logdensity, ESS=ESS_target,
 Following Spencer (2021) we consider a bivariate normal distribution with negative correlation where the starting point is very far from the mode of the target distribution. In addition, the prior variance-covariance matrix is misspecified.
 
 ```{r}
-set.seed(2001)
+set.seed(2002)
 mu_true <- c(0, 200)
 Sigma_true <- matrix(c(50,-40,-40,50), 2, 2)
 Omega_true <- solve(Sigma_true)
@@ -278,7 +272,13 @@ X <- as.mcmc(mh.out$X)
 plot(X, density=FALSE)
 ```
 
-Monitoring the acceptance rate by taking the batch mean every 100 iterations shows that it converges to the target of 0.234.
+Monitoring the number of proposals at each iteration shows diminishing returns from the delayed rejection algorithm. The variable `nprop` counts the number of proposals from the delayed rejection algorithm before acceptance and the value `NA` means that no proposal was accepted. This shows an overall rejection rate of 0.32.
+
+```{r}
+xtabs( ~ nprop, data=mh.out, addNA=TRUE)
+```
+
+Monitoring the acceptance rate of the first proposal by taking the batch mean every 100 iterations shows that it converges to the target of 0.234.
 
 ```{r}
 batchmean <- function(x, batch_size=100) {
@@ -305,7 +305,7 @@ plot(Cor, type="l", ylab="", main=expression(rho), ylim=c(-1,1))
 abline(h=cov2cor(Sigma_true)[1,2], lty=2, col="red")
 ```
 
-Finally we can see how the step size changes
+We can also see how the step size changes
 
 ```{r}
 plot(exp(mh.out$lstep), type="l", log="y", xlab="iteration", ylab="step size")
@@ -332,7 +332,7 @@ matplot(exp(stepmat), type="l", lty=1, col=rgb(0.2, 0.2, 0.2, 0.3), ylab="step s
 
 To summarize adaptation for bivariate normal, the variance-covariance matrix is estimated quite well after around 2000 iterations. The acceptance probability becomes stable around the same time. But the estimate of the step size takes longer to stabilize.
 
-Does it matter if we stop adaptation early? Results below suggest it is not important for efficient sampling. Both runs below generate 10000 iterations, but the first version has a shorter adaptation phase (1000) than the second version (10000). The effective sample size is similar.
+Does it matter if we stop adaptation early? Results below suggest it is not important for efficient sampling. Both runs below generate 10000 iterations, but the first version has a shorter adaptation phase (1000) than the second version (10000). Effective sample size is not dramatically different.
 
 ```{r}
 mh.out1 <- adaptive_RWMH(11000, 1000, X0=c(0, 0), logdensity=ld_mnorm, 
@@ -360,7 +360,8 @@ for (d in 1:dmax) {
                           prior.scale=1, lstep_min=-Inf)
   lstep.hat[d] <- tail(mh.out$lstep, 1)
 }
-plot(exp(lstep.hat), ylab="step size", ylim=c(1, exp(max(lstep.hat))))
+plot(exp(lstep.hat), xlab="dimension", ylab="step size", 
+     ylim=c(1, exp(max(lstep.hat))))
 abline(h=1)
 
 ```
@@ -425,10 +426,16 @@ plot(batchmean(1:length(mh.out$alpha)), batchmean(mh.out$alpha), xlab="iteration
      ylab="acceptance probability")
 ```
 
-However, due to the delayed rejection algorithm, the actual acceptance rate is higher.
+However, due to the delayed rejection algorithm, the actual acceptance rate is around 20%.
 
 ```{r}
 1 - coda::rejectionRate(X)
+```
+
+Further investigation of the delayed rejection algorithm shows that most of the acceptances come from the 2nd and 3rd proposals.
+
+```{r}
+xtabs( ~ nprop[10001:20000], data=mh.out, addNA=TRUE)
 ```
 
 ##### Checking convergence to target distribution
@@ -436,13 +443,13 @@ However, due to the delayed rejection algorithm, the actual acceptance rate is h
 The banana distribution is a transformation of the multivariate normal distribution. By transforming the samples back to to normal coordinates we can check convergence with QQ plots. These are highly sensitive to autocorrelation so we need to do a very long run and then take a large thinning interval to obtain approximately independent samples.
 
 ```{r}
-set.seed(2104)
-mh.out <- adaptive_RWMH(100000, X0=c(0,10), logdensity=ld_banana, 
+set.seed(2105)
+mh.out <- adaptive_RWMH(110000, Nadapt=10000, X0=c(0,10), logdensity=ld_banana, 
                         ESS=ESS_target, a=0.234, b=0.5, n0=30)
 X <- mh.out$X
 Y <- cbind(X[,1]/10, X[,2] + 0.1 * X[,1]^2 - 100 * 0.1)
 Y <- as.mcmc(Y)
-Y <- window(Y, start=1001, thin=100)
+Y <- window(Y, start=10001, thin=200)
 par(mfrow=c(1,2))
 qqnorm(Y[,1]); abline(0, 1, col="red")
 qqnorm(Y[,2]); abline(0, 1, col="red")
