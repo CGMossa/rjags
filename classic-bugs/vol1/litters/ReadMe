@@ -12,3 +12,7 @@ The approximate uniform shrinkage prior is quite revealing in this
 example.  The posterior of theta[2] is not very different from its
 prior, indicating that there is very little information in the data
 about this parameter.
+
+The data come from:
+
+Crowder, M. J. (1978). Beta-binomial ANOVA for proportions. Journal of the Royal Statistical Society: Series C (Applied Statistics), 27(1), 34–37.
