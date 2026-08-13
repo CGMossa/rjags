@@ -15,6 +15,7 @@ check: check.OK
 check.OK: test1.cmd
 	@for cmdfile in `ls test*.cmd`; do \
 	   rm -f check.log check.OK; \
+	   echo "Running" $${cmdfile} > check.log; \
 	   $(JAGS) $${cmdfile} >> check.log 2>> check.log && \
 	   Rscript -e "source('bench-$${cmdfile%%.cmd}.R');source('../../R/check.R')" >> check.log 2>> check.log && \
 	   touch check.OK || exit 1; \
@@ -35,6 +36,7 @@ Rcheck: Rcheck.OK
 Rcheck.OK: test1.R
 	@for cmdfile in `ls test*.R`; do \
 	   rm -f Rcheck.log Rcheck.OK; \
+	   echo "Running" $${cmdfile} > Rcheck.log; \
 	   Rscript $${cmdfile} >> Rcheck.log 2>> Rcheck.log && \
 	   touch Rcheck.OK || exit 1; \
 	done;
