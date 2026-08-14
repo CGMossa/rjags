@@ -1,7 +1,7 @@
 source("../../R/Rcheck.R")
 load.module("glm")
 d <- read.jagsdata("seeds-data.R")
-inits <- read.jagsdata("seeds-init.R")
+inits <- read.jagsdata("seeds-init3.R")
 m <- jags.model("seedssig.bug", d, inits, n.chains=2, n.adapt=2500)
 check.data(m, d)
 update(m, 2500)

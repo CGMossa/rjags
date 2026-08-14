@@ -1,7 +1,6 @@
 source("../../R/Rcheck.R")
 load.module("glm")
 d <- read.jagsdata("lsat-data.R")
-d$m <- NULL
 inits <- read.jagsdata("lsat-init.R")
 m <- jags.model("lsat.bug", d, inits, n.chains=2, n.adapt=500)
 check.data(m, d, skip="r")

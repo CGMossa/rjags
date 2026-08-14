@@ -6,7 +6,7 @@ model in "seedsuni.bug"
 data in "seeds-data.R"
 load glm
 compile, nchains(2)
-inits in "seeds-init.R"
+inits in "seeds-init3.R"
 initialize
 update 5000 
 monitor alpha0 , thin(10)
