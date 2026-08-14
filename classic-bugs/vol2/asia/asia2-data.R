@@ -1,8 +1,6 @@
 "p.tuberculosis" <-
 structure(c(0.99, 0.95, 0.01, 0.05), .Dim = as.integer(c(2, 2
 )))
-"p.bronchitis" <-
-structure(c(0.7, 0.4, 0.3, 0.6), .Dim = as.integer(c(2, 2)))
 "p.smoking" <-
 c(0.5, 0.5)
 "p.lung.cancer" <-
