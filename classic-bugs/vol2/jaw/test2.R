@@ -1,8 +1,7 @@
 source("../../R/Rcheck.R")
 data <- read.jagsdata("jaw-data.R")
 data$PI <- NULL
-inits <- read.jagsdata("jaw-inits.R")
-inits$data2 <- NULL #Not used in this model
+inits <- read.jagsdata("jaw-inits2.R")
 m <- jags.model("jaw-linear.bug", data, inits, n.chains=2)
 check.data(m, data)
 update(m, 1000)
