@@ -32,5 +32,6 @@ model {
   }
   RSS <- sum(resid^2);                    # Residual Sum of Squares
   deviance2 <- -2 * sum(llike[]);         # Deviance
+  PI <- 3.14159
 }
  
