@@ -1,6 +1,6 @@
 source("../../R/Rcheck.R")
 data <- read.jagsdata("birats-data.R")
-inits <- read.jagsdata("birats-inits.R")
+inits <- read.jagsdata("birats-inits2.R")
 m <- jags.model("birats4.bug", data, inits, n.chains=2)
 check.data(m, data)
 update(m, 1000)

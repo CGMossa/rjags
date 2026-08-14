@@ -1,7 +1,7 @@
 model in "birats2.bug"
 data in birats-data.R
 compile, nchains(2)
-inits in birats-inits.R
+inits in birats-inits2.R
 initialize
 update 1000
 monitor mu.beta, thin(10) 

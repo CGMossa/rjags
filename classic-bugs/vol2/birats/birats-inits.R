@@ -6,7 +6,6 @@ structure(c(100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
 ), .Dim = as.integer(c(30, 2)))
 "mu.beta" <-
 c(0, 0)
-"Omega.beta" <- structure(c(1, 0, 0, 1), .Dim=as.integer(c(2,2)))
 "tau.beta" <-
 c(1, 1)
 "tau.c" <-
