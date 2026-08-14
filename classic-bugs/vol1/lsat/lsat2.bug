@@ -1,5 +1,5 @@
 var
-   response[R,T], m[R], culm[R], alpha[T], a[T], theta[N], r[N,T],
+   response[R,T], culm[R], alpha[T], a[T], theta[N], r[N,T],
    p[N,T], beta, theta.new, p.theta[T], p.item[R,T], P.theta[R];
 data {
    for (j in 1:culm[1]) {
