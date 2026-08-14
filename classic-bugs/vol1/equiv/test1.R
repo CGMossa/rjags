@@ -1,6 +1,5 @@
 source("../../R/Rcheck.R")
 d <- read.jagsdata("equiv-data.R")
-d$T <- NULL #Variable T not used in this model
 init <- read.jagsdata("equiv-init.R")
 m <- jags.model("equiv.bug", d, init, n.chains=2)
 check.data(m, d)
