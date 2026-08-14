@@ -1,7 +1,6 @@
 source("../../R/Rcheck.R")
 data <- read.jagsdata("bones-data.R")
 inits <- read.jagsdata("bones-init.R")
-data$nGrade <- NULL #not used in this model
 m <- jags.model("bones.bug", data, inits, n.chains=2)
 check.data(m, data)
 update(m, 1000)
