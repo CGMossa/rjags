@@ -14,13 +14,12 @@ check: check.OK
 
 check.OK: 
 	@for cmdfile in `ls test*.cmd`; do \
-	   rm -f check.log check.OK; \
-	   echo "Running" $${cmdfile} > check.log; \
-	   $(JAGS) $${cmdfile} >> check.log 2>> check.log && \
-	   Rscript -e "source('bench-$${cmdfile%%.cmd}.R');source('../../R/check.R')" >> check.log 2>> check.log && \
+	   LOGFILE=check-$${cmdfile%%.cmd}.log; \
+	   rm -f $${LOGFILE} check.OK; \
+	   $(JAGS) $${cmdfile} >> $${LOGFILE} 2>> $${LOGFILE} && \
+	   Rscript -e "source('bench-$${cmdfile%%.cmd}.R');source('../../R/check.R')" >> $${LOGFILE} 2>> $${LOGFILE} && \
 	   touch check.OK || exit 1; \
 	done;
-
 
 checktime: checktime.OK
 
@@ -36,14 +35,15 @@ Rcheck: Rcheck.OK
 
 Rcheck.OK: 
 	@for cmdfile in `ls test*.R`; do \
-	   rm -f Rcheck.log Rcheck.OK; \
-	   echo "Running" $${cmdfile} > Rcheck.log; \
-	   Rscript $${cmdfile} >> Rcheck.log 2>> Rcheck.log && \
+	   LOGFILE=Rcheck-$${cmdfile%%.R}.log; \
+	   rm -f ${{LOGFILE} Rcheck.OK; \
+	   echo "Running" $${cmdfile} > $${LOGFILE}; \
+	   Rscript $${cmdfile} >> $${LOGFILE} 2>> $${LOGFILE} && \
 	   touch Rcheck.OK || exit 1; \
 	done;
 
 clean:
-	@rm -f core jags.dump CODAchain*.txt CODAindex.txt gmon.out check.log Rcheck.log Rcheck.OK check.OK times
+	@rm -f core jags.dump CODAchain*.txt CODAindex.txt gmon.out check-test*.log Rcheck-test*.log Rcheck.OK check.OK times
 
 distclean: clean
 	@rm -f bench-*.R 
