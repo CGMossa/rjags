@@ -1,0 +1,3 @@
+Previous versions of the inhaler example monitored the quantity log.sigma. But the convergence tests based
+on the mean and variance were unstable because the distribution of log sigma is very skewed. The variable
+log.sigma is no longer monitored. The tests still include sigma.

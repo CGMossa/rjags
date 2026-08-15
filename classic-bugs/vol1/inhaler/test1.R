@@ -5,7 +5,7 @@ load.module("glm")
 m <- jags.model("inhaler1.bug", d, inits, n.chains=2)
 names(list.samplers(m))
 update(m, 1000)
-x <- coda.samples(m, c("a","beta","kappa","log.sigma","pi","sigma"),
+x <- coda.samples(m, c("a","beta","kappa","pi","sigma"),
                   n.iter=20000, thin=10)
 source("bench-test1.R")
 check.fun()
