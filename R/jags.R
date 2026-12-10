@@ -610,7 +610,7 @@ nchain <- function(model)
 nthread <- function(model)
 {
     if (!inherits(model, "jags"))
-        stop("Invalid JAGS model object in nchain")
+        stop("Invalid JAGS model object in nthread")
     
     .Call("get_nthread", model$ptr(), PACKAGE="rjags")
 }
@@ -621,6 +621,7 @@ nthread <- function(model)
         stop("Invalid JAGS model object in nthread")
 
     .Call("set_nthread", model$ptr(), as.integer(value), PACKAGE="rjags")
+    model
 }
 
 coda.samples <- function(model, variable.names=NULL, n.iter, thin=1,

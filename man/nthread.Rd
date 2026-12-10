@@ -14,12 +14,14 @@ nthread(model) <- value
 }
 
 \value{
-   A scalar integer, or NULL.
+   The getter returns a scalar integer. The replacement function
+   returns the model after setting the thread count.
 }
 
 \description{
   \code{nthread()} returns the number of parallel threads used by
-  a JAGS model.
+  a JAGS model. A JAGS engine built with OpenMP supports parallel
+  updates. A serial build uses one thread for all chains.
 }
 
 \seealso{
