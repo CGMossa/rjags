@@ -37,7 +37,8 @@ check.links <- function(directory, expected) {
         wrapper.lib <- grep("/libjags\\.", linked(wrapper), value = TRUE)
         probe.libs <- linked(probe.path)
         stopifnot(length(wrapper.lib) == 1L, wrapper.lib %in% probe.libs,
-                  any(grepl("/libjrmath\\.", probe.libs)))
+                  grepl("libjrmath[.]a['\"]?$", flags[["LIBS"]]) ||
+                      any(grepl("/libjrmath\\.", probe.libs)))
         writeLines(c(wrapper, wrapper.lib, probe.path, probe.libs), "probe-linkage.log")
     }
     dyn.unload(dll[["path"]])

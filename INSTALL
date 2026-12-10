@@ -17,7 +17,9 @@ Native builds resolve libjags and libjrmath in the order of the library
 directories from pkg-config. rjags uses the selected library files for
 linking and in pkg.compile.flags("LIBS"). If a required library is
 missing there, configuration reports the searched directories. This keeps
-earlier -L flags in R's Makevars from selecting a different copy.
+earlier -L flags in R's Makevars from selecting a different copy,
+including when --host names the native platform. The engine must be a
+shared libjags so rjags and its modules use the same registry.
 
 On macOS, the installer also checks the versioned metadata and pkgconf
 tool supplied by the official JAGS installer. R-universe macOS binaries
@@ -29,10 +31,12 @@ build rjags from source against the local installation.
 On Linux, install the development headers as well as the runtime if your
 distribution ships them separately.
 
-For an installation without jags.pc, set JAGS_PREFIX to the installation
-prefix. JAGS_INCLUDEDIR and JAGS_LIBDIR can override its include and
-library directories. The equivalent configure options are
---with-jags-prefix, --with-jags-includedir and --with-jags-libdir.
+JAGS_PREFIX selects an installation directly. Configure reads its header
+version or, for older headers without a version macro, queries jags.pc in
+the selected library directory. JAGS_INCLUDEDIR and JAGS_LIBDIR can
+override the include and library directories. The equivalent configure
+options are --with-jags-prefix, --with-jags-includedir and
+--with-jags-libdir.
 
 The runtime loader must be able to find libjags. For a private Linux
 installation, R CMD INSTALL --configure-args=--enable-rpath embeds the

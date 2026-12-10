@@ -138,15 +138,8 @@
       .rjags_env$DEFAULT_MODDIR <- getOption("jags.moddir")
     }
 
-### Check that the module directory actually exists
-    moddir <- .rjags_env$DEFAULT_MODDIR
-    if (!file.exists(moddir)) {
-        stop(moddir, " not found\n\n",
-             "rjags is looking for the JAGS modules in\n", moddir,
-             "\nbut this folder does not exist\n")
-    }
-
 ### Try to load the modules with error info:
+    moddir <- .rjags_env$DEFAULT_MODDIR
     tryCatch ({
       load.module("basemod", quiet=TRUE)
       load.module("bugs", quiet=TRUE)

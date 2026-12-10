@@ -8,12 +8,15 @@ shift
 repo=$(git rev-parse --show-toplevel)
 work=$(mktemp -d "${TMPDIR:-/tmp}/rjags-matrix.XXXXXX")
 echo "Version test files: $work"
+platform=$(Rscript --vanilla -e 'cat(R.version$platform)')
 i=0
 for ref do
     i=$((i + 1))
     dir=$work/$i
     mkdir -p "$dir/src" "$dir/library"
-    git -C "$repo" archive -o "$dir/source.tar" "$ref"
+    revision=$(git -C "$repo" rev-parse --verify "$ref^{commit}")
+    echo "Testing $revision ($ref) with JAGS $expected"
+    git -C "$repo" archive -o "$dir/source.tar" "$revision"
     tar -xf "$dir/source.tar" -C "$dir/src"
     (
         cd "$dir/src"
@@ -29,7 +32,7 @@ for ref do
     (
         cd "$dir"
         R CMD build --no-manual src > build.log 2>&1 || { cat build.log; exit 1; }
-        R CMD INSTALL -l "$dir/library" rjags_*.tar.gz > install.log 2>&1 ||
+        R CMD INSTALL --configure-args="--host=$platform" -l "$dir/library" rjags_*.tar.gz > install.log 2>&1 ||
             { cat install.log; exit 1; }
         RJAGS_LINK_TEST_DIR="$dir" RJAGS_TESTS="$repo/tests" EXPECTED_JAGS="$expected" RJAGS_TEST_LIB="$dir/library" Rscript --vanilla - <<'RSCRIPT'
 .libPaths(c(Sys.getenv("RJAGS_TEST_LIB"), .libPaths()))

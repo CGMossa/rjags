@@ -13,6 +13,28 @@ option <- function(name, env, default = "") {
     else Sys.getenv(env, default)
 }
 
+## Accept both configure spellings: --host=TRIPLE and --host TRIPLE.
+triplet <- function(name, default) {
+    key <- paste0("--", name)
+    i <- tail(which(args == key | startsWith(args, paste0(key, "="))), 1L)
+    if (!length(i)) return(default)
+    value <- if (args[i] == key) args[i + 1L] else substring(args[i], nchar(key) + 2L)
+    if (is.na(value) || !nzchar(value) || startsWith(value, "-"))
+        fail(key, " requires a platform triplet")
+    value
+}
+
+platform <- function(x) {
+    x <- sub("^arm64-", "aarch64-", x)
+    x <- sub("-(pc|unknown)-linux", "-linux", x)
+    sub("-darwin[0-9.]+$", "-darwin", x)
+}
+
+build <- triplet("build", R.version$platform)
+host <- triplet("host", build)
+cross <- !Sys.getenv("PKG_CONFIG_SYSROOT_DIR") %in% c("", "/") ||
+    platform(host) != platform(build)
+
 header.version <- function(include) {
     path <- file.path(include, "version.h")
     if (!file.exists(path)) return(NA_character_)
@@ -53,7 +75,7 @@ unix.config <- function() {
         Sys.setenv(PKG_CONFIG_ALLOW_SYSTEM_LIBS = "1")
         original <- Sys.getenv("PKG_CONFIG_PATH")
         paths <- original
-        if (mac && !nzchar(Sys.getenv("PKG_CONFIG_SYSROOT_DIR"))) {
+        if (mac && !cross) {
             paths <- c(paths, paste(c(original, "/usr/local/lib/pkgconfig"), collapse = ":"),
                        paste0("/opt/jags/lib/pkgconfig-", major))
         }
@@ -108,9 +130,20 @@ unix.config <- function() {
         lib <- file.path(prefix, libnn)
     }
     detected <- header.version(inc)
-    if (is.na(detected) || sub("\\..*", "", detected) != major)
+    ## JAGS 2 and 3 declare the version function without a major macro.
+    ## Only the selected installation can supply the missing version.
+    pcdir <- file.path(lib, "pkgconfig")
+    if (is.na(detected) && as.integer(major) < 4L && file.exists(file.path(inc, "version.h")) &&
+        file.exists(file.path(pcdir, "jags.pc")) && nzchar(Sys.which(pkg))) {
+        Sys.setenv(PKG_CONFIG_PATH = pcdir, PKG_CONFIG_LIBDIR = pcdir)
+        detected <- pc("--modversion")
+    }
+    if (is.na(detected) || !nzchar(detected))
+        fail("Cannot determine the JAGS version from ", inc, " or ", file.path(pcdir, "jags.pc"))
+    if (sub("\\..*", "", detected) != major)
         fail("Expected JAGS ", major, ".x headers in ", inc, "; found ", detected)
-    list(root = prefix, lib = lib, search = lib, mod = file.path(lib, "JAGS", paste0("modules-", major)),
+    module.version <- if (as.integer(major) < 3L) detected else major
+    list(root = prefix, lib = lib, search = lib, mod = file.path(lib, "JAGS", paste0("modules-", module.version)),
          cpp = paste0("-I", shQuote(inc, "sh")), libs = paste0("-L", shQuote(lib, "sh"), " -ljags"),
          version = detected)
 }
@@ -170,9 +203,14 @@ pin.library <- function(flags, name, file) {
 cfg <- if (windows) windows.config() else unix.config()
 cstring <- function(x) encodeString(unname(x), quote = '"')
 if (!windows) {
-    cross <- nzchar(Sys.getenv("PKG_CONFIG_SYSROOT_DIR")) ||
-        any(grepl("^--host(=|$)", args))
     jags.file <- if (cross) NA_character_ else library.file("jags", cfg$search)
+    ## Each loadable module must register with the same shared JAGS engine.
+    archived <- !is.na(jags.file) && endsWith(jags.file, ".a") &&
+        grepl("(^|[[:space:]])-ljags($|[[:space:]])", cfg$libs)
+    if (archived ||
+        grepl("(^|[/ :])libjags[.]a([[:space:]'\"]|$)", cfg$libs))
+        fail("A shared libjags is required to load JAGS modules; found a static archive in ",
+             paste(cfg$search, collapse = ", "))
     rpath <- tail(args[args %in% c("--enable-rpath", "--enable-rpath=yes",
                                    "--disable-rpath", "--enable-rpath=no")], 1L)
     if (length(rpath) && rpath %in% c("--enable-rpath", "--enable-rpath=yes")) {

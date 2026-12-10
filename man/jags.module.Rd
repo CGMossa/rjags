@@ -3,11 +3,10 @@
 \alias{load.pkg.module}
 \alias{unload.module}
 \alias{list.modules}
-\title{Dynamically load JAGS modules}
+\title{Load JAGS modules}
 \description{
-  A JAGS module is a dynamically loaded library that extends the
-  functionality of JAGS. These functions load and unload JAGS modules
-  and show the names of the currently loaded modules.
+  A JAGS module extends the functionality of JAGS. These functions load and
+  unload modules and show the names of the currently loaded modules.
   The load.pkg.module function is provided specifically for use
   from other R packages containing JAGS modules and checks for binary
   compatibility between rjags and the indicated package (given by the
@@ -23,8 +22,10 @@ list.modules()
 }
 \arguments{
   \item{name}{name of the module to be loaded}
-  \item{path}{file path to the location of the DLL. If omitted,
-    the option \code{jags.moddir} is used to locate the modules}
+  \item{path}{directory containing the module library. If omitted, the option
+    \code{jags.moddir} selects the directory. By default, rjags activates
+    an already registered module or loads its library from the JAGS
+    installation}
   \item{quiet}{a logical. If \code{TRUE}, no message will be printed
     about loading the module}
   \item{pkgname}{name of the R package containing the module to be loaded}

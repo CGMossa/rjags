@@ -680,46 +680,33 @@ coda.samples <- function(model, variable.names=NULL, n.iter, thin=1,
 
 load.module <- function(name, path, quiet=FALSE)
 {   
-    if (name %in% list.modules()) {
-        ## This is a stop-gap measure as JAGS 2.1.0 does allow you
-        ## to load the same module twice. This should be fixed in
-        ## later versions.
-        return(invisible()) #Module already loaded
-    }
-
-    if (missing(path)) {
-        if (is.null(getOption("jags.moddir"))) {
-          path <- .rjags_env$DEFAULT_MODDIR
-        } else {
-          path <- getOption("jags.moddir")
-        }
-        if (is.null(path)) {
-            stop("option jags.moddir is not set")
-        }
-    }
-    if (!is.character(path) || length(path) != 1)
-        stop("invalid path")
-    if (!is.character(name) || length(name) != 1)
+    if (!is.character(name) || length(name) != 1L || is.na(name))
         stop("invalid name")
+    if (name %in% list.modules())
+        return(invisible())
 
-    file <- file.path(path, paste(name, .Platform$dynlib.ext, sep=""))
-    if (!file.exists(file)) {
-        stop("File not found: ", file)
+    moddir <- getOption("jags.moddir")
+    ## Constructors in a prelinked module have already registered it with JAGS.
+    ## An explicit path still requests the module file in that directory.
+    registered <- missing(path) && is.null(moddir) &&
+        .Call("load_module", name, PACKAGE="rjags")
+    if (!registered) {
+        if (missing(path))
+            path <- if (is.null(moddir)) .rjags_env$DEFAULT_MODDIR else moddir
+        if (!is.character(path) || length(path) != 1L || is.na(path))
+            stop("invalid path")
+
+        file <- file.path(path, paste0(name, .Platform$dynlib.ext))
+        if (!file.exists(file))
+            stop("File not found: ", file)
+        ## Reloading a DLL can invalidate pointers to its factories.
+        if (!isDLLLoaded(file))
+            dyn.load(file)
+        if (!.Call("load_module", name, PACKAGE="rjags"))
+            stop("module ", name, " not found")
     }
-    if (!isDLLLoaded(file)) {
-        ## We must avoid calling dyn.load twice on the same DLL This
-        ## may result in the DLL being unloaded and then reloaded,
-        ## which will invalidate pointers to the distributions,
-        ## functions and factories in the module.
-        dyn.load(file)
-    }
-    ok <- .Call("load_module", name, PACKAGE="rjags")
-    if (!ok) {
-        stop(paste("module", name, "not found\n"))
-    }
-    else if (!quiet) {
+    if (!quiet)
         message("module ", name, " loaded")
-    }
     invisible()
 }
 
