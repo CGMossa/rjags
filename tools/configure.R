@@ -67,7 +67,11 @@ unix.config <- function() {
             libs <- pc("--libs")
             if (!nzchar(root) || !nzchar(lib) || !nzchar(libs))
                 fail("Incomplete jags.pc for JAGS ", found)
-            if (!nzchar(mod)) mod <- file.path(lib, "JAGS", paste0("modules-", major))
+            versioned <- file.path(lib, "JAGS", paste0("modules-", major))
+            ## Older jags.pc files report unversioned modules even when JAGS
+            ## installs them under modules-3 or modules-4.
+            if (!nzchar(mod) || (mod == file.path(lib, "JAGS", "modules") && dir.exists(versioned)))
+                mod <- versioned
             ## pkg-config emits -L paths with spaces escaped. xargs decodes
             ## those words without executing them as shell commands.
             search <- pc("--libs-only-L")
@@ -173,7 +177,8 @@ if (!windows) {
     }
     startup <- readLines("R/unix/zzz.R.in")
     startup <- gsub('"@JAGS_ROOT@"', cstring(cfg$root), startup, fixed = TRUE)
-    startup <- gsub('"@JAGS_MODDIR@"', cstring(cfg$mod), startup, fixed = TRUE)
+    for (token in c('"@JAGS_MODDIR@"', '"@JAGS_MODULES@"'))
+        startup <- gsub(token, cstring(cfg$mod), startup, fixed = TRUE)
     writeLines(startup, "R/unix/zzz.R")
 }
 
