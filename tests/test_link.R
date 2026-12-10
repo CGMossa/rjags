@@ -5,10 +5,9 @@ check.links <- function(directory, expected) {
     on.exit(setwd(previous))
     ## Build a downstream shared object through R's normal Makevars and linker.
     ## Both libraries must supply a real symbol, even on linkers using --as-needed.
-    flags <- pkg.compile.flags("ALL")
-    writeLines(c(paste("PKG_CPPFLAGS =", flags$CPPFLAGS),
-                 paste("PKG_CXXFLAGS =", flags$CXXFLAGS),
-                 paste("PKG_LIBS =", flags$LIBS)),
+    keys <- c("CPPFLAGS", "CXXFLAGS", "LIBS")
+    flags <- vapply(keys, pkg.compile.flags, character(1L), print = FALSE)
+    writeLines(paste0("PKG_", keys, " = ", flags),
                if (.Platform$OS.type == "windows") "Makevars.win" else "Makevars")
     writeLines(c("#include <cstdio>", "#include <version.h>", "#include <JRmath.h>",
                  'extern "C" void probe(int *version, double *value) {',
