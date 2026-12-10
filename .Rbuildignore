@@ -1,0 +1,3 @@
+^\.github$
+^\.hgtags$
+^tools/test-versions\.sh$

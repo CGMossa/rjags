@@ -18,35 +18,20 @@
 #include <R.h>
 #include <Rdefines.h>
 
-// These should be injected by Makevars:
-#ifndef RJAGS_CPPFLAGS
-#error "Compilation failed: RJAGS_CPPFLAGS undefined"
-#endif
-#ifndef RJAGS_CXXFLAGS
-#error "Compilation failed: RJAGS_CXXFLAGS undefined"
-#endif
-#ifndef RJAGS_LIBS
-#error "Compilation failed: RJAGS_LIBS undefined"
-#endif
-#ifndef JAGS_ROOT
-#error "Compilation failed: JAGS_ROOT undefined"
-#endif
-
-#define STRINGIFY(x) #x
-#define SHIM_STRING(x) STRINGIFY(x)
+#include "rjags-build.h"
 
 SEXP get_rjags_cppflags() {
-  return Rf_mkString(SHIM_STRING(RJAGS_CPPFLAGS));
+  return Rf_mkString(RJAGS_CPPFLAGS);
 }
 
 SEXP get_rjags_cxxflags() {  
-  return Rf_mkString(SHIM_STRING(RJAGS_CXXFLAGS));
+  return Rf_mkString(RJAGS_CXXFLAGS);
 }
 
 SEXP get_rjags_libs() {  
-  return Rf_mkString(SHIM_STRING(RJAGS_LIBS));
+  return Rf_mkString(RJAGS_LIBS);
 }
 
 SEXP get_jags_root() {  
-  return Rf_mkString(SHIM_STRING(JAGS_ROOT));
+  return Rf_mkString(RJAGS_ROOT);
 }

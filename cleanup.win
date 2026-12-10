@@ -1,4 +1,2 @@
 #!/bin/sh
-rm -f src/Makevars.win
-rm -f src/Makevars.ucrt
-exit 0
+rm -f src/Makevars.win src/Makevars.ucrt src/rjags-build.h

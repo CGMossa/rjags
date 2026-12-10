@@ -1,129 +1,53 @@
-Installation instructions for the rjags package
------------------------------------------------
+Installing rjags
+================
 
-The rjags package is an interface to the JAGS library.  In order to
-build a binary package, or install from source, you must have a matching
-installation of the JAGS library.
+Install JAGS with the same major version as rjags before installing the
+R package. Binary installations also require the JAGS runtime and its
+modules. Use R CMD INSTALL or install.packages() as usual.
 
-Contents:
+Unix and macOS
+--------------
 
-1 Windows
-2 Unix/Linux: pkg-config
-3 Unix/Linux: runtime linkage
-4 macOS
+The configure script asks pkg-config for the jags.pc matching the
+package major version. To select a specific installation, set
+PKG_CONFIG_PATH to the directory containing its jags.pc. PKG_CONFIG
+can name a target-specific pkg-config executable for cross compilation.
 
-1 Windows
----------
+On macOS, the installer also checks the versioned metadata and pkgconf
+tool supplied by the official JAGS installer. On Linux, install the
+development headers as well as the runtime if your distribution ships
+them separately.
 
-If you are installing the Windows binary rjags package, then R will
-consult the Windows registry to find the location of JAGS.
-Alternatively, you can specify the location of JAGS by setting the
-environment variable JAGS_HOME.
+For an installation without jags.pc, set JAGS_PREFIX to the installation
+prefix. JAGS_INCLUDEDIR and JAGS_LIBDIR can override its include and
+library directories. The equivalent configure options are
+--with-jags-prefix, --with-jags-includedir and --with-jags-libdir.
 
-If you are compiling the rjags package from source on Windows then you must
-supply the location of JAGS using the make variable JAGS_ROOT, by adding a
-line such as
+The runtime loader must be able to find libjags. For a private Linux
+installation, R CMD INSTALL --configure-args=--enable-rpath embeds the
+selected library directory. jags.moddir can override the default module
+directory at run time.
 
-JAGS_ROOT=c:/Progra~1/JAGS/JAGS-5.0.0
+Windows
+-------
 
-or more simply
+Install the JAGS distribution matching the architecture of R. Source
+installation searches the standard Program Files directories. Set
+JAGS_ROOT in the environment or your R Makevars to select an installation
+or its parent directory. When given a parent, configuration chooses the
+newest installed version with the required major number. Installed
+packages locate JAGS via JAGS_HOME or the Windows registry.
 
-JAGS_ROOT=c:/Progra~1/JAGS/
+Testing historical sources
+--------------------------
 
-to the file HOME/.R/Makevars.win, where HOME is the default starting
-directory for an R session launched from the start menu (typically
-your Documents folder). This is optional if you have a default
-installation of JAGS in C:/Program Files/JAGS or 
-C:/Program Files (x86)/JAGS in which case the rjags configure.win
-script will automatically detect the latest version of JAGS (with
-the correct major version number) installed at that location.
+From a Git checkout, select a JAGS installation with PKG_CONFIG_PATH
+and pass its exact version and one or more local Git revisions to
+tools/test-versions.sh. For example, with JAGS 5.0.2 selected:
 
-2 Unix/Linux: pkg-config
-------------------------
+    sh tools/test-versions.sh 5.0.2 db3542b 1ec328b
 
-The configure script uses pkg-config to detect the JAGS library and
-set the compiler and linker flags for rjags. You can test this
-capability in a unix shell by typing
-
-pkg-config --modversion jags
-
-If this does not detect your JAGS installation then it means that the
-file 'jags.pc' is not on the search path of pkg-config. In this case
-you should add it by setting the environment variable PKG_CONFIG_PATH.
-For example if the full path to 'jags.pc' is
-'/usr/local/lib64/pkgconfig/jags.pc', then set
-
-export PKG_CONFIG_PATH=/usr/local/lib64/pkgconfig
-
-before installing rjags.
-
-Recall that most Linux distributions divide software into `user' and
-`developer' versions, so if you are using a pre-built JAGS binary
-package for your Linux distribution then remember to install the
-developer version before attempting to install the rjags package.
-
-3 Unix/Linux: runtime linkage
------------------------------
-
-Although pkg-config helps to find the right flags for linking to the
-JAGS library at compile time, it does not help at runtime. In order to
-detect potential problems with runtime linkage, the configure script
-of the rjags package will compile and run a test program that links to
-the JAGS library. If this fails with the message "runtime link error"
-then you may take the following actions to fix the problem:
-
-If you have administrative privileges (sudo or root access):
-
-1) Add the directory containing the JAGS library to the linker path,
-   typically by editing the file /etc/ld.so.conf.
-
-2) If the directory is already on the linker path then you may 
-   need to run /sbin/ldconfig as root to update the linker cache.
-
-If you do not have administrative privileges:
-
-3) Set the environment variable LD_RUN_PATH to the directory
-   containing the JAGS library before installing rjags, or
-
-4) On Linux, you may use the --enable-rpath option, i.e. from
-   the unix shell:
-
-   R CMD INSTALL --configure-args='--enable-rpath' rjags
-
-   or, within R
-
-   > install.packages("rjags", configure.args="--enable-rpath")
-
-You may also consider:
-
-5) Set the environment variable LD_LIBRARY_PATH to the directory
-   containing the JAGS library.
-
-   Unlike options 3) and 4) if you use LD_LIBRARY_PATH then it must be
-   set every time you load the rjags package, not just at compile
-   time. Thus it is best to set this in the file .bash_profile (or
-   the equivalent file if you using another shell).
-
-4 macOS
------------------------------
-
-Installation on macOS is similar to the case on Unix/Linux, although
-the process is streamlined for compatibility with the official macOS
-installer of JAGS as follows:
-
-- The "full" installer (JAGS-5.x.y-universal.pkg) also contains
-  pkgconf-lite, which is used by the rjags configure script if
-  pkg-config is not installed on the system (which is the case
-  on vanilla installations of macOS).
-  
-- If a valid installation of JAGS (matching the correct version
-  number) is not found under the default PKG_CONFIG_PATH, then
-  the rjags configure script checks under the versioned /opt/jags
-  subdirectory for a suitable JAGS installation.
-
-This allows rjags to be installed on macOS without the need for
-any additional dependencies or setting any environmental variables.
-It also allows for switching between installations of different
-major versions of rjags (e.g. between rjags_4-x and rjags_5-x)
-without needing to re-install JAGS, assuming that the official macOS
-installer is used.
+Each revision is built in a separate directory with this checkout's
+configuration files. The test installs the tarball, checks the loaded
+JAGS version, samples a model, and runs the revision's compiler-flag
+tests when present.

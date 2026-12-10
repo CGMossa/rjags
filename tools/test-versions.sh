@@ -1,0 +1,47 @@
+#!/bin/sh
+# Usage: sh tools/test-versions.sh EXPECTED-JAGS-VERSION GIT-REVISION...
+# Select the matching JAGS installation with PKG_CONFIG_PATH or JAGS_PREFIX.
+set -eu
+[ "$#" -ge 2 ] || { echo "usage: $0 JAGS-VERSION REVISION..." >&2; exit 2; }
+expected=$1
+shift
+repo=$(git rev-parse --show-toplevel)
+work=$(mktemp -d "${TMPDIR:-/tmp}/rjags-matrix.XXXXXX")
+echo "Version test files: $work"
+i=0
+for ref do
+    i=$((i + 1))
+    dir=$work/$i
+    mkdir -p "$dir/src" "$dir/library"
+    git -C "$repo" archive -o "$dir/source.tar" "$ref"
+    tar -xf "$dir/source.tar" -C "$dir/src"
+    (
+        cd "$dir/src"
+        # Replace just the build machinery in the historical checkout.
+        rm -f configure.ac src/Makevars.in src/Makevars.win.in src/Makevars.ucrt.in \
+              src/Makevars.win src/Makevars.ucrt
+        mkdir -p tools
+        cp "$repo/configure" "$repo/configure.win" "$repo/cleanup" "$repo/cleanup.win" .
+        cp "$repo/tools/configure.R" tools/
+        cp "$repo/src/jags_abi.cc" src/
+        if [ -f src/flags.c ]; then cp "$repo/src/flags.c" src/; fi
+    )
+    (
+        cd "$dir"
+        R CMD build --no-manual src > build.log 2>&1 || { cat build.log; exit 1; }
+        R CMD INSTALL -l "$dir/library" rjags_*.tar.gz > install.log 2>&1 ||
+            { cat install.log; exit 1; }
+        EXPECTED_JAGS="$expected" RJAGS_TEST_LIB="$dir/library" Rscript --vanilla - <<'RSCRIPT'
+.libPaths(c(Sys.getenv("RJAGS_TEST_LIB"), .libPaths()))
+library(rjags)
+stopifnot(as.character(jags.version()) == Sys.getenv("EXPECTED_JAGS"),
+          all(c("basemod", "bugs") %in% list.modules()))
+model <- jags.model(textConnection("model { x ~ dnorm(0, 1) }"),
+                    n.chains = 1, n.adapt = 0, quiet = TRUE)
+draws <- coda.samples(model, "x", n.iter = 20, progress.bar = "none")
+stopifnot(coda::niter(draws) == 20L, all(is.finite(as.matrix(draws))))
+if (file.exists("src/tests/test_flags.R")) source("src/tests/test_flags.R")
+cat("PASS rjags", as.character(packageVersion("rjags")), "/ JAGS", as.character(jags.version()), "\n")
+RSCRIPT
+    )
+done
