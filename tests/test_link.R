@@ -14,8 +14,13 @@ check.links <- function(directory, expected) {
                  'extern "C" void probe(int *version, double *value) {',
                  '  std::sscanf(jags_version(), "%d.%d.%d", version, version+1, version+2);',
                  "  *value = dnorm(0., 0., 1., 0);", "}"), "probe.cc")
+    ## R CMD check sets R_TESTS to a file relative to its tests directory.
+    startup <- Sys.getenv("R_TESTS", unset = NA_character_)
+    if (!is.na(startup)) {
+        Sys.unsetenv("R_TESTS")
+        on.exit(Sys.setenv(R_TESTS = startup), add = TRUE)
+    }
     status <- system2(file.path(R.home("bin"), "R"), c("CMD", "SHLIB", "probe.cc"),
-                      env = "R_TESTS=",
                       stdout = "probe-build.log", stderr = "probe-build.log")
     if (status) stop(paste(readLines("probe-build.log"), collapse = "\n"))
     probe.path <- paste0("probe", .Platform$dynlib.ext)
