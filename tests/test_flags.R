@@ -26,6 +26,6 @@ if (.Platform$OS.type=="unix") {
 ## Regression test:
 libs <- pkg.compile.flags("LIBS", print=FALSE)
 stopifnot(
-  "LIBS must have -ljags" = grepl("-ljags", libs, fixed=TRUE),
-  "LIBS must have -ljrmath" = grepl("-ljrmath", libs, fixed=TRUE)
+  "LIBS must link to JAGS" = grepl("(-l|[/\\\\]lib)jags", libs),
+  "LIBS must link to JRmath" = grepl("(-l|[/\\\\]lib)jrmath", libs)
 )

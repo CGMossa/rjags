@@ -31,7 +31,7 @@ for ref do
         R CMD build --no-manual src > build.log 2>&1 || { cat build.log; exit 1; }
         R CMD INSTALL -l "$dir/library" rjags_*.tar.gz > install.log 2>&1 ||
             { cat install.log; exit 1; }
-        EXPECTED_JAGS="$expected" RJAGS_TEST_LIB="$dir/library" Rscript --vanilla - <<'RSCRIPT'
+        RJAGS_LINK_TEST_DIR="$dir" RJAGS_TESTS="$repo/tests" EXPECTED_JAGS="$expected" RJAGS_TEST_LIB="$dir/library" Rscript --vanilla - <<'RSCRIPT'
 .libPaths(c(Sys.getenv("RJAGS_TEST_LIB"), .libPaths()))
 library(rjags)
 stopifnot(as.character(jags.version()) == Sys.getenv("EXPECTED_JAGS"),
@@ -40,7 +40,8 @@ model <- jags.model(textConnection("model { x ~ dnorm(0, 1) }"),
                     n.chains = 1, n.adapt = 0, quiet = TRUE)
 draws <- coda.samples(model, "x", n.iter = 20, progress.bar = "none")
 stopifnot(coda::niter(draws) == 20L, all(is.finite(as.matrix(draws))))
-if (file.exists("src/tests/test_flags.R")) source("src/tests/test_flags.R")
+if ("pkg.compile.flags" %in% getNamespaceExports("rjags"))
+    source(file.path(Sys.getenv("RJAGS_TESTS"), "test_link.R"))
 cat("PASS rjags", as.character(packageVersion("rjags")), "/ JAGS", as.character(jags.version()), "\n")
 RSCRIPT
     )

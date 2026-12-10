@@ -24,7 +24,13 @@ header.version <- function(include) {
         sub(pattern, "\\1", match)
     }
     parts <- vapply(c("MAJOR", "MINOR", "PATCH"), component, "")
-    if (anyNA(parts)) NA_character_ else paste(parts, collapse = ".")
+    if (is.na(parts[["MAJOR"]])) return(NA_character_)
+    if (!any(is.na(parts))) return(paste(parts, collapse = "."))
+    ## JAGS 4 headers contain just JAGS_MAJOR. Windows installers name
+    ## their installation directory JAGS-x.y.z, which orders sibling installs.
+    directory <- basename(dirname(include))
+    pattern <- paste0("^JAGS-(", parts[["MAJOR"]], "\\.\\d+\\.\\d+)$")
+    if (grepl(pattern, directory)) sub(pattern, "\\1", directory) else parts[["MAJOR"]]
 }
 
 unix.config <- function() {
@@ -62,7 +68,18 @@ unix.config <- function() {
             if (!nzchar(root) || !nzchar(lib) || !nzchar(libs))
                 fail("Incomplete jags.pc for JAGS ", found)
             if (!nzchar(mod)) mod <- file.path(lib, "JAGS", paste0("modules-", major))
-            return(list(root = root, lib = lib, mod = mod, cpp = pc("--cflags"),
+            ## pkg-config emits -L paths with spaces escaped. xargs decodes
+            ## those words without executing them as shell commands.
+            search <- pc("--libs-only-L")
+            dirs <- character()
+            if (nzchar(search)) {
+                words <- system2("xargs", c("-n", "1", "printf", shQuote("%s\\n")),
+                                 input = search, stdout = TRUE)
+                if (!is.null(attr(words, "status"))) fail("Invalid search paths in jags.pc")
+                dirs <- sub("^-L", "", words[grepl("^-L.", words)])
+            }
+            return(list(root = root, lib = lib, search = unique(c(dirs, lib)),
+                        mod = mod, cpp = pc("--cflags"),
                         libs = libs, version = found))
         }
     }
@@ -76,11 +93,17 @@ unix.config <- function() {
         prefix <- dirname(dirname(bin))
     }
     inc <- file.path(option("includedir", "JAGS_INCLUDEDIR", file.path(prefix, "include")), "JAGS")
-    lib <- option("libdir", "JAGS_LIBDIR", file.path(prefix, Sys.getenv("LIBnn", "lib")))
+    lib <- option("libdir", "JAGS_LIBDIR")
+    if (!nzchar(lib)) {
+        libnn <- Sys.getenv("LIBnn")
+        if (!nzchar(libnn))
+            libnn <- system2(file.path(R.home("bin"), "R"), c("CMD", "config", "LIBnn"), stdout = TRUE)
+        lib <- file.path(prefix, libnn)
+    }
     detected <- header.version(inc)
-    if (is.na(detected) || as.character(package_version(detected)$major) != major)
+    if (is.na(detected) || sub("\\..*", "", detected) != major)
         fail("Expected JAGS ", major, ".x headers in ", inc, "; found ", detected)
-    list(root = prefix, lib = lib, mod = file.path(lib, "JAGS", paste0("modules-", major)),
+    list(root = prefix, lib = lib, search = lib, mod = file.path(lib, "JAGS", paste0("modules-", major)),
          cpp = paste0("-I", shQuote(inc, "sh")), libs = paste0("-L", shQuote(lib, "sh"), " -ljags"),
          version = detected)
 }
@@ -113,30 +136,61 @@ windows.config <- function() {
     if (!length(valid)) fail("Cannot find JAGS ", major, ".x under ",
                              paste(bases, collapse = ", "), ". Set JAGS_ROOT.")
     i <- if (nzchar(root) && 1L %in% valid) 1L else
-        valid[order(package_version(versions[valid]), decreasing = TRUE)[1L]]
+        valid[order(numeric_version(versions[valid]), decreasing = TRUE)[1L]]
     root <- normalizePath(candidates[i], winslash = "/", mustWork = TRUE)
     list(root = root, cpp = paste0('-I"', root, '/include"'),
-         libs = paste0('-L"', root, '$(R_ARCH)/bin" -ljags-', major), version = versions[i])
+         version = versions[i])
+}
+
+## Resolve JAGS link inputs in the order specified by its .pc file. R places
+## user LDFLAGS before PKG_LIBS, so a bare -l can otherwise select a different ABI.
+## Preserve other linker arguments, including any grouping or loader options.
+library.file <- function(name, directories) {
+    suffix <- if (Sys.info()[["sysname"]] == "Darwin") ".dylib" else ".so"
+    files <- file.path(directories, paste0("lib", name, suffix))
+    files[file.exists(files)][1L]
+}
+
+pin.library <- function(flags, name, file) {
+    token <- paste0("(?<!\\S)-l", name, "(?!\\S)")
+    if (is.na(file) || !grepl(token, flags, perl = TRUE)) return(flags)
+    regmatches(flags, regexpr(token, flags, perl = TRUE)) <- shQuote(file, "sh")
+    flags
 }
 
 cfg <- if (windows) windows.config() else unix.config()
+cstring <- function(x) encodeString(unname(x), quote = '"')
 if (!windows) {
+    cross <- nzchar(Sys.getenv("PKG_CONFIG_SYSROOT_DIR")) ||
+        any(grepl("^--host(=|$)", args))
+    jags.file <- if (cross) NA_character_ else library.file("jags", cfg$search)
     rpath <- tail(args[args %in% c("--enable-rpath", "--enable-rpath=yes",
                                    "--disable-rpath", "--enable-rpath=no")], 1L)
     if (length(rpath) && rpath %in% c("--enable-rpath", "--enable-rpath=yes")) {
         if (Sys.info()[["sysname"]] != "Linux") fail("--enable-rpath requires Linux")
-        cfg$libs <- paste(cfg$libs, "-Xlinker -rpath -Xlinker", shQuote(cfg$lib, "sh"))
+        runtime.dir <- if (is.na(jags.file)) cfg$lib else dirname(jags.file)
+        cfg$libs <- paste(cfg$libs, "-Xlinker -rpath -Xlinker", shQuote(runtime.dir, "sh"))
     }
     startup <- readLines("R/unix/zzz.R.in")
-    literal <- function(x) encodeString(unname(x), quote = '"')
-    startup <- gsub('"@JAGS_ROOT@"', literal(cfg$root), startup, fixed = TRUE)
-    startup <- gsub('"@JAGS_MODDIR@"', literal(cfg$mod), startup, fixed = TRUE)
+    startup <- gsub('"@JAGS_ROOT@"', cstring(cfg$root), startup, fixed = TRUE)
+    startup <- gsub('"@JAGS_MODDIR@"', cstring(cfg$mod), startup, fixed = TRUE)
     writeLines(startup, "R/unix/zzz.R")
 }
 
-## Store the downstream flags as string literals, including link options containing commas.
-cstring <- function(x) encodeString(unname(x), quote = '"')
-libs <- paste(cfg$libs, if (windows) "-ljrmath-0" else "-ljrmath")
+if (windows) {
+    ## Use the DLLs from the selected installation. Windows .onLoad
+    ## substitutes the runtime JAGS root in the public module flags.
+    dll <- function(name) paste0('"', cfg$root, '$(R_ARCH)/bin/lib', name, '.dll"')
+    link <- dll(paste0("jags-", major))
+    libs <- paste(link, dll("jrmath-0"))
+} else {
+    link <- cfg$libs
+    libs <- paste(link, "-ljrmath")
+    if (!cross) {
+        link <- pin.library(link, "jags", jags.file)
+        libs <- pin.library(paste(link, "-ljrmath"), "jrmath", library.file("jrmath", cfg$search))
+    }
+}
 if (windows) {
     parts <- strsplit(libs, "$(R_ARCH)", fixed = TRUE)[[1L]]
     libs <- paste(cstring(parts), collapse = " RJAGS_ARCH ")
@@ -146,16 +200,6 @@ writeLines(c(paste("#define RJAGS_EXPECTED_MAJOR", major),
              paste("#define RJAGS_CPPFLAGS", cstring(cfg$cpp)),
              paste("#define RJAGS_LIBS", libs)), "src/rjags-build.h")
 
-## R puts its own LDFLAGS before PKG_LIBS. Pin a native shared library when
-## jags.pc requests -ljags, so another -L directory cannot substitute its ABI.
-## Keep pkg-config's original linker flags for downstream package Makevars.
-link <- cfg$libs
-if (!windows && !nzchar(Sys.getenv("PKG_CONFIG_SYSROOT_DIR"))) {
-    suffix <- if (Sys.info()[["sysname"]] == "Darwin") ".dylib" else ".so"
-    shared <- file.path(cfg$lib, paste0("libjags", suffix))
-    if (file.exists(shared))
-        link <- sub("(?<!\\S)-ljags(?!\\S)", shQuote(shared, "sh"), link, perl = TRUE)
-}
 makevars <- function(file, cxx = "") {
     flags <- c(paste("PKG_CPPFLAGS =", cfg$cpp), paste("PKG_LIBS =", link),
                paste("PKG_CXXFLAGS =", cxx),

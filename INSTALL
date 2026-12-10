@@ -13,6 +13,11 @@ package major version. To select a specific installation, set
 PKG_CONFIG_PATH to the directory containing its jags.pc. PKG_CONFIG
 can name a target-specific pkg-config executable for cross compilation.
 
+Native builds resolve libjags and libjrmath in the order of the library
+directories from pkg-config. When the shared libraries are present, rjags
+uses their file paths for linking and in pkg.compile.flags("LIBS"). This
+keeps earlier -L flags in R's Makevars from selecting a different copy.
+
 On macOS, the installer also checks the versioned metadata and pkgconf
 tool supplied by the official JAGS installer. On Linux, install the
 development headers as well as the runtime if your distribution ships
@@ -49,5 +54,5 @@ tools/test-versions.sh. For example, with JAGS 5.0.2 selected:
 
 Each revision is built in a separate directory with this checkout's
 configuration files. The test installs the tarball, checks the loaded
-JAGS version, samples a model, and runs the revision's compiler-flag
-tests when present.
+JAGS version, samples a model, and compiles and loads a downstream shared
+object for revisions with pkg.compile.flags().
