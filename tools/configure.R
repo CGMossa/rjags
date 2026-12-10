@@ -69,9 +69,10 @@ unix.config <- function() {
             libs <- pc("--libs")
             if (!nzchar(root) || !nzchar(lib) || !nzchar(libs))
                 fail("Incomplete jags.pc for JAGS ", found)
-            versioned <- file.path(lib, "JAGS", paste0("modules-", major))
-            ## Older jags.pc files report unversioned modules even when JAGS
-            ## installs them under modules-3 or modules-4.
+            ## JAGS 2 used its full version in the installed module directory.
+            ## Old jags.pc files sometimes report an unversioned directory.
+            module.version <- if (as.integer(major) < 3L) found else major
+            versioned <- file.path(lib, "JAGS", paste0("modules-", module.version))
             if (!nzchar(mod) || (mod == file.path(lib, "JAGS", "modules") && dir.exists(versioned)))
                 mod <- versioned
             ## pkg-config emits -L paths with spaces escaped. xargs decodes

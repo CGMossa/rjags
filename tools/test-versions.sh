@@ -34,13 +34,20 @@ for ref do
         RJAGS_LINK_TEST_DIR="$dir" RJAGS_TESTS="$repo/tests" EXPECTED_JAGS="$expected" RJAGS_TEST_LIB="$dir/library" Rscript --vanilla - <<'RSCRIPT'
 .libPaths(c(Sys.getenv("RJAGS_TEST_LIB"), .libPaths()))
 library(rjags)
-version <- if ("jags.version" %in% getNamespaceExports("rjags")) jags.version() else
+version <- if ("jags.version" %in% getNamespaceExports("rjags")) {
+    jags.version()
+} else if (is.loaded("get_version", PACKAGE = "rjags")) {
     .Call("get_version", PACKAGE = "rjags")
+} else {
+    ## The JAGS 2 wrappers identify the full release in the loaded module path.
+    module <- getLoadedDLLs()[["basemod"]][["path"]]
+    sub("^modules-", "", basename(dirname(module)))
+}
 stopifnot(as.character(version) == Sys.getenv("EXPECTED_JAGS"),
           all(c("basemod", "bugs") %in% list.modules()))
 model <- jags.model(textConnection("model { x ~ dnorm(0, 1) }"),
-                    n.chains = 1, n.adapt = 0, quiet = TRUE)
-draws <- coda.samples(model, "x", n.iter = 20, progress.bar = "none")
+                    n.chains = 1, n.adapt = 0)
+draws <- coda.samples(model, "x", n.iter = 20)
 stopifnot(coda::niter(draws) == 20L, all(is.finite(as.matrix(draws))))
 if ("pkg.compile.flags" %in% getNamespaceExports("rjags"))
     source(file.path(Sys.getenv("RJAGS_TESTS"), "test_link.R"))
