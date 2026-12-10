@@ -20,9 +20,14 @@ missing there, configuration reports the searched directories. This keeps
 earlier -L flags in R's Makevars from selecting a different copy.
 
 On macOS, the installer also checks the versioned metadata and pkgconf
-tool supplied by the official JAGS installer. On Linux, install the
-development headers as well as the runtime if your distribution ships
-them separately.
+tool supplied by the official JAGS installer. R-universe macOS binaries
+expect JAGS at the official installer location. With Homebrew JAGS,
+build rjags from source against the local installation.
+
+    install.packages("rjags", type = "source")
+
+On Linux, install the development headers as well as the runtime if your
+distribution ships them separately.
 
 For an installation without jags.pc, set JAGS_PREFIX to the installation
 prefix. JAGS_INCLUDEDIR and JAGS_LIBDIR can override its include and
