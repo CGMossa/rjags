@@ -14,9 +14,10 @@ PKG_CONFIG_PATH to the directory containing its jags.pc. PKG_CONFIG
 can name a target-specific pkg-config executable for cross compilation.
 
 Native builds resolve libjags and libjrmath in the order of the library
-directories from pkg-config. When the shared libraries are present, rjags
-uses their file paths for linking and in pkg.compile.flags("LIBS"). This
-keeps earlier -L flags in R's Makevars from selecting a different copy.
+directories from pkg-config. rjags uses the selected library files for
+linking and in pkg.compile.flags("LIBS"). If a required library is
+missing there, configuration reports the searched directories. This keeps
+earlier -L flags in R's Makevars from selecting a different copy.
 
 On macOS, the installer also checks the versioned metadata and pkgconf
 tool supplied by the official JAGS installer. On Linux, install the

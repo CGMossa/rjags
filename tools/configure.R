@@ -49,6 +49,8 @@ unix.config <- function() {
     }
     found <- ""
     if (!explicit && nzchar(Sys.which(pkg))) {
+        ## Include system -L directories in the order declared by jags.pc.
+        Sys.setenv(PKG_CONFIG_ALLOW_SYSTEM_LIBS = "1")
         original <- Sys.getenv("PKG_CONFIG_PATH")
         paths <- original
         if (mac && !nzchar(Sys.getenv("PKG_CONFIG_SYSROOT_DIR"))) {
@@ -150,14 +152,16 @@ windows.config <- function() {
 ## user LDFLAGS before PKG_LIBS, so a bare -l can otherwise select a different ABI.
 ## Preserve other linker arguments, including any grouping or loader options.
 library.file <- function(name, directories) {
-    suffix <- if (Sys.info()[["sysname"]] == "Darwin") ".dylib" else ".so"
-    files <- file.path(directories, paste0("lib", name, suffix))
+    suffixes <- if (Sys.info()[["sysname"]] == "Darwin") c(".dylib", ".tbd", ".a") else c(".so", ".a")
+    files <- unlist(lapply(directories, file.path, paste0("lib", name, suffixes)), use.names = FALSE)
     files[file.exists(files)][1L]
 }
 
 pin.library <- function(flags, name, file) {
     token <- paste0("(?<!\\S)-l", name, "(?!\\S)")
-    if (is.na(file) || !grepl(token, flags, perl = TRUE)) return(flags)
+    if (!grepl(token, flags, perl = TRUE)) return(flags)
+    if (is.na(file)) fail("Cannot find lib", name, " in the selected JAGS library directories: ",
+                          paste(cfg$search, collapse = ", "))
     regmatches(flags, regexpr(token, flags, perl = TRUE)) <- shQuote(file, "sh")
     flags
 }
@@ -193,7 +197,9 @@ if (windows) {
     libs <- paste(link, "-ljrmath")
     if (!cross) {
         link <- pin.library(link, "jags", jags.file)
-        libs <- pin.library(paste(link, "-ljrmath"), "jrmath", library.file("jrmath", cfg$search))
+        libs <- link
+        if (file.exists("src/flags.c"))
+            libs <- pin.library(paste(link, "-ljrmath"), "jrmath", library.file("jrmath", cfg$search))
     }
 }
 if (windows) {
