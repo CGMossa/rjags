@@ -193,7 +193,7 @@ if (windows) {
 }
 if (windows) {
     parts <- strsplit(libs, "$(R_ARCH)", fixed = TRUE)[[1L]]
-    libs <- paste(cstring(parts), collapse = " RJAGS_ARCH ")
+    libs <- paste(cstring(parts), collapse = ' "/" RJAGS_ARCH ')
 } else libs <- cstring(libs)
 writeLines(c(paste("#define RJAGS_EXPECTED_MAJOR", major),
              paste("#define RJAGS_ROOT", cstring(cfg$root)),
@@ -204,7 +204,7 @@ makevars <- function(file, cxx = "") {
     flags <- c(paste("PKG_CPPFLAGS =", cfg$cpp), paste("PKG_LIBS =", link),
                paste("PKG_CXXFLAGS =", cxx),
                paste0("PKG_CFLAGS = '-DRJAGS_CXXFLAGS=", cstring(cxx), "'",
-                      if (windows) " '-DRJAGS_ARCH=\"$(R_ARCH)\"'"))
+                      if (windows) " '-DRJAGS_ARCH=\"$(subst /,,$(R_ARCH))\"'"))
     ## Rebuild the callers of the generated header on an in-place reinstall.
     writeLines(c(flags, "", "all: $(SHLIB)", "jags.o parallel.o jags_abi.o: rjags-build.h",
                  if (file.exists("src/flags.c")) "flags.o: rjags-build.h"), file)

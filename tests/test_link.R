@@ -20,10 +20,13 @@ check.links <- function(directory, expected) {
         Sys.unsetenv("R_TESTS")
         on.exit(Sys.setenv(R_TESTS = startup), add = TRUE)
     }
-    status <- system2(file.path(R.home("bin"), "R"), c("CMD", "SHLIB", "probe.cc"),
-                      stdout = "probe-build.log", stderr = "probe-build.log")
-    if (status) stop(paste(readLines("probe-build.log"), collapse = "\n"))
+    windows <- .Platform$OS.type == "windows"
+    cmd <- file.path(R.home("bin"), if (windows) "Rcmd.exe" else "R")
+    args <- c(if (!windows) "CMD", "SHLIB", "probe.cc")
+    status <- system2(cmd, args, stdout = "probe-build.log", stderr = "probe-build.log")
     probe.path <- paste0("probe", .Platform$dynlib.ext)
+    if (status || !file.exists(probe.path))
+        stop(paste(readLines("probe-build.log"), collapse = "\n"))
     dll <- dyn.load(probe.path)
     result <- .C(getNativeSymbolInfo("probe", dll), version = integer(3L), value = double(1L))
     stopifnot(paste(result$version, collapse = ".") == expected,
