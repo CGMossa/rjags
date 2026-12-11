@@ -1,0 +1,2 @@
+export(check_jags)
+importFrom(rjags, nthread, "nthread<-")

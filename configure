@@ -1,0 +1,6 @@
+#!/bin/sh
+exec "${R_HOME:?}/bin/Rscript" --vanilla - <<'RSCRIPT'
+keys <- c("CPPFLAGS", "CXXFLAGS", "LIBS")
+flags <- vapply(keys, rjags::pkg.compile.flags, character(1L), print = FALSE)
+writeLines(paste0("PKG_", keys, " = ", flags), "src/Makevars")
+RSCRIPT
